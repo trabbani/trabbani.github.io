@@ -12,22 +12,32 @@ date: 2026-12-16
 dek: One line under the title.
 summary: One or two lines for the home page and link previews.
 status: wip          # draft (hidden) | wip (shows "work in progress") | done
-topic: convex-optimization    # one of src/topics.ts; the topic's card and page appear with its first post
-series: Convex optimization   # posts with the same series later become one course site
-part: 0              # 0 = pilot, 1.. = film number
-youtube: VIDEO_ID    # the film, embedded at the top (click-to-load)
+topic: convex-optimization    # one of src/topics.ts
+series: warehouse    # optional: a slug from src/series.ts (posts that work through one problem)
+part: 1              # its place in the series, from 1
+youtube: VIDEO_ID    # the film, shown in the dark band at the top (click to play)
 minutes: 7.3         # film length
-poster: /posters/<slug>.jpg   # a still from the film in public/posters/; else YouTube's thumbnail
+poster: /posters/<slug>.jpg  # a clean still in public/posters/; else YouTube's thumbnail
 ---
-import Highway from '../../components/Highway.astro';
-...
 ```
 
-Components in `src/components/`: `Video`, `Stats` (number cards), `Highway` (towns on a line, zones, a walk),
-`Bowl` (the exact cost curve), `Takeaway`. Figures are SVG computed from the numbers, never hand-drawn.
+Maths: `$...$` inline and `$$ ... \tag{1} $$` display, typeset by KaTeX at build time.
 
-Films go on YouTube (channel trabbani-dev, unlisted) and are embedded; large media stays in Dropbox. Nothing over a
-few MB belongs in this repo.
+Components in `src/components/`:
+- `Plate`: one of the film's paintings (`public/art/<slug>/<name>.jpg` plus `<name>-800.jpg`).
+- `Definition`: a numbered definition box.
+- `Takeaway` and `Stats` (number cards).
+- Figures computed from the numbers: `Highway`, `Bowl`.
+- Interactives (`figure.ix`, numbered "Interactive N" by the post page): `TryWarehouse`, `VoteStep`, `AgentLaptop`
+  (runs on the painted laptop screen), `BetweenTest`. `ChordTest` exists but is unused: it belongs to Film 1.
+- Shared interactive styles: `.ix*` in `src/styles/global.css`.
+
+Films go on YouTube (channel trabbani-dev, unlisted) and are embedded. Large media stays in Dropbox. Nothing over a
+few MB belongs in this repo. Steps and the owner's rules: `~/start-here/know-how/publish-to-the-blog.md`.
+
+## Series
+`src/series.ts`: slug, name, topic, the question, a paragraph, `ongoing | complete`. The series page
+(`/series/<slug>/`), the strip under the post title and the box at the end list only published parts.
 
 ## Topics
 Topics live in `src/topics.ts` (name, tagline, tint, ink). Each has a line drawing in `src/components/Emblem.astro`
@@ -35,7 +45,7 @@ Topics live in `src/topics.ts` (name, tagline, tint, ink). Each has a line drawi
 once a post names it. To add one: an entry in topics.ts and a drawing in Emblem.astro.
 
 ## A fully custom page
-Anything under `public/` is served as-is. A hand-designed page at `public/courses/convex/index.html` is served at `https://trabbani.dev/courses/convex/`.
+Anything under `public/` is served as-is. For example `public/notes/x/index.html` is served at `https://trabbani.dev/notes/x/`.
 
 ## Local preview
 `npm install && npm run dev`
