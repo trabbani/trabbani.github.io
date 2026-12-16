@@ -18,7 +18,7 @@ const poster = own ?? `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
       // count the play click in GoatCounter as an event, e.g. 'play: HZhOl7PJonU'
       (window as any).goatcounter?.count?.({ path: `play: ${b.dataset.id}`, title: b.getAttribute('aria-label') ?? '', event: true });
       const f = document.createElement('iframe');
-      f.src = `https://www.youtube-nocookie.com/embed/${b.dataset.id}?autoplay=1&rel=0`;
+      f.src = `https://www.youtube.com/embed/${b.dataset.id}?autoplay=1&rel=0`;
       f.title = b.getAttribute('aria-label') ?? 'video';
       f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
       f.allowFullscreen = true;
