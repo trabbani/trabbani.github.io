@@ -1,5 +1,6 @@
 import { getCollection, type CollectionEntry } from 'astro:content';
 import { TOPICS, type Topic } from '../topics';
+import { SERIES, type Series } from '../series';
 
 export type Post = CollectionEntry<'posts'>;
 export const fmt = (d: Date) => d.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' });
@@ -18,3 +19,10 @@ export function liveTopics(all: Post[]): (Topic & { count: number; films: number
     return { ...t, count: mine.length, films: mine.filter((p) => kind(p) === 'film').length };
   }).filter((t) => t.count > 0);
 }
+
+// Series with at least one published part, each with its parts in order.
+export function liveSeries(all: Post[]): (Series & { parts: Post[] })[] {
+  return SERIES.map((s) => ({ ...s, parts: all.filter((p) => p.data.series === s.slug).sort((a, b) => (a.data.part ?? 0) - (b.data.part ?? 0)) }))
+    .filter((s) => s.parts.length > 0);
+}
+export const filmLength = (m?: number) => (m ? `${Math.floor(m)}:${String(Math.round((m % 1) * 60)).padStart(2, '0')}` : undefined);

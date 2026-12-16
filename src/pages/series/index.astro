@@ -1,0 +1,20 @@
+---
+import Base from '../../layouts/Base.astro';
+import SeriesCard from '../../components/SeriesCard.astro';
+import { posts, liveSeries } from '../../lib/posts';
+const all = liveSeries(await posts());
+---
+<Base title="Series" description="Each series takes one problem from the question to the answer, a few posts and films at a time.">
+  <header class="head">
+    <div class="kicker">Series</div>
+    <h1>One problem, start to finish</h1>
+    <p>Each series takes one real problem from the question to the answer, a few posts and films at a time.</p>
+  </header>
+  <div class="list">{all.map((s) => <SeriesCard series={s} />)}</div>
+</Base>
+<style>
+  .head { padding: 3.6rem 0 2.4rem; max-width: 44rem; }
+  h1 { font: 500 clamp(2.6rem, 5vw, 4.2rem)/1.02 var(--serif); letter-spacing: -.03em; margin: 1rem 0 .8rem; }
+  .head p { font-size: 1.25rem; color: var(--ink-2); margin: 0; }
+  .list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 40rem), 1fr)); gap: 1.4rem; }
+</style>

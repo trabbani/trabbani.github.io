@@ -1,6 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro';
 import Emblem from '../../components/Emblem.astro';
+import { seriesBySlug } from '../../series';
 import { posts, liveTopics, fmt, kind, thumb } from '../../lib/posts';
 export async function getStaticPaths() {
   const all = await posts();
@@ -16,7 +17,7 @@ const films = entries.filter((p) => kind(p) === 'film').length;
 const notes = entries.length - films;
 const updated = fmt(entries[0].data.date);
 const [first, ...rest] = entries;
-const partLabel = (p: any) => (p.data.part === 0 ? 'Pilot' : p.data.part ? `Film ${p.data.part}` : undefined);
+const partLabel = (p: any) => { const s = seriesBySlug(p.data.series); return s ? `${s.name}, part ${p.data.part}` : undefined; };
 ---
 <Base title={topic.name} description={topic.tagline}>
   <div class="crumbs kicker"><a href="/">Notebook</a> &nbsp;/&nbsp; <a href="/topics/">Topics</a> &nbsp;/&nbsp; <span>{topic.name}</span></div>

@@ -11,14 +11,14 @@ const bowl = Array.from({ length: 101 }, (_, m) => `${m ? 'L' : 'M'} ${x(m).toFi
 ---
 <figure class:list={['try', `w-${width}`]} data-towns={JSON.stringify(towns)} data-zone={zone}>
   <div class="head">
-    <span class="kicker hot">Try it</span>
+    <span class="kicker hot"><span class="int-n">Interactive</span> · try it</span>
     <label class="toggle"><input type="checkbox" class="zoning" /> zoning: nothing within {zone} miles of a town</label>
   </div>
   <div class="scroll">
     <svg viewBox={`0 0 ${W} 270`} role="img" aria-label="Move the warehouse and see the total miles">
       <g class="zones" style="display:none">
         {towns.map((t) => (
-          <rect x={x(Math.max(0, t - zone))} y="66" width={x(Math.min(100, t + zone)) - x(Math.max(0, t - zone))} height="28" fill="#e6d9c6" rx="2" />
+          <rect x={x(Math.max(0, t - zone))} y="66" width={x(Math.min(100, t + zone)) - x(Math.max(0, t - zone))} height="28" fill="#e8ecf3" rx="2" />
         ))}
       </g>
       <g class="spokes">{towns.map(() => <path fill="none" stroke="var(--accent)" stroke-width="1.6" opacity=".55" />)}</g>
@@ -35,7 +35,7 @@ const bowl = Array.from({ length: 101 }, (_, m) => `${m ? 'L' : 'M'} ${x(m).toFi
         <line x1="0" y1="-16" x2="0" y2="-6" stroke="var(--accent)" stroke-width="1.5" />
       </g>
       <text x={L} y="140" class="axis">total miles, every spot</text>
-      <path d={bowl} fill="none" stroke="#cdbfa9" stroke-width="2.4" />
+      <path d={bowl} fill="none" stroke="#9aa6b8" stroke-width="2.4" />
       <circle class="bdot" r="6" fill="var(--accent)" />
     </svg>
   </div>
@@ -76,7 +76,7 @@ const bowl = Array.from({ length: 101 }, (_, m) => `${m ? 'L' : 'M'} ${x(m).toFi
   });
 </script>
 <style>
-  .try { margin: 2rem 0 2.4rem; padding: 1.2rem 1.4rem 1.3rem; border: 1px solid var(--line); border-radius: 8px; background: #fffdf9; }
+  .try { margin: 2rem 0 2.4rem; padding: 1.2rem 1.4rem 1.3rem; border: 1px solid var(--line); border-radius: 8px; background: var(--paper-2); }
   .head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; margin-bottom: .4rem; }
   .toggle input { accent-color: var(--accent); }
   .toggle { font: .85rem var(--sans); color: var(--ink-2); display: inline-flex; gap: .45rem; align-items: center; cursor: pointer; }

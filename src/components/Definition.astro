@@ -1,0 +1,14 @@
+---
+// A definition, set apart and numbered in order on the page: "Definition 2 · Convex set".
+const { term, width = 'text' } = Astro.props;
+---
+<aside class:list={['def', `w-${width}`]}><div class="label"><span class="n"></span>{term && <> · <b>{term}</b></>}</div><div class="body"><slot /></div></aside>
+<style>
+  .def { margin: 2rem 0; padding: 1.1rem 1.4rem 1.2rem; border: 1px solid var(--line); border-left: 3px solid var(--accent);
+    border-radius: 4px; background: var(--paper-2); counter-increment: def; }
+  .label { font: 600 .72rem/1.2 var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--accent); }
+  .label b { color: var(--ink); font-weight: 600; }
+  .n::before { content: 'Definition ' counter(def); }
+  .body { margin-top: .5rem; font-size: 1.08rem; color: var(--ink); }
+  .body :global(p) { margin: 0; color: var(--ink); }
+</style>

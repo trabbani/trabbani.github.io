@@ -4,6 +4,7 @@ import '@fontsource-variable/newsreader/wght-italic.css';
 import '@fontsource-variable/inter';
 import '@fontsource/ibm-plex-mono/400.css';
 import '@fontsource/ibm-plex-mono/500.css';
+import 'katex/dist/katex.min.css';
 import '../styles/global.css';
 
 const { title, description = 'The working notebook of Tarek Rabbani: notes from courses, films and experiments.', image } = Astro.props;
@@ -21,7 +22,7 @@ const path = Astro.url.pathname;
     <meta property="og:description" content={description} />
     {image && <meta property="og:image" content={image} />}
     <meta name="twitter:card" content={image ? 'summary_large_image' : 'summary'} />
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90' fill='%23c2531b'>✱</text></svg>" />
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90' fill='%231f4fd6'>✱</text></svg>" />
     <link rel="alternate" type="application/rss+xml" title="trabbani.dev" href="/rss.xml" />
     <link rel="sitemap" href="/sitemap-index.xml" />
     <script is:inline data-goatcounter="https://trabbani.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
@@ -32,6 +33,7 @@ const path = Astro.url.pathname;
         <a class="brand" href="/"><span class="mark">✱</span>trabbani.dev</a>
         <nav class="site-nav">
           <a href="/" aria-current={path === '/' ? 'page' : undefined}>Notebook</a>
+          <a href="/series/" aria-current={path.startsWith('/series') ? 'page' : undefined}>Series</a>
           <a href="/topics/" aria-current={path.startsWith('/topics') ? 'page' : undefined}>Topics</a>
           <a href="/rss.xml">RSS ↗</a>
         </nav>

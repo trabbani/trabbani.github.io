@@ -3,80 +3,151 @@ import Base from '../../layouts/Base.astro';
 import Video from '../../components/Video.astro';
 import { getCollection, render } from 'astro:content';
 import { topicBySlug } from '../../topics';
+import { seriesBySlug } from '../../series';
+import { fmt, filmLength } from '../../lib/posts';
 export async function getStaticPaths() {
   const posts = await getCollection('posts', (p) => p.data.status !== 'draft');
-  return posts.map((post) => ({ params: { slug: post.id }, props: { post } }));
+  return posts.map((post) => {
+    const parts = posts.filter((p) => post.data.series && p.data.series === post.data.series)
+      .sort((a, b) => (a.data.part ?? 0) - (b.data.part ?? 0));
+    return { params: { slug: post.id }, props: { post, parts } };
+  });
 }
-const { post } = Astro.props;
+const { post, parts } = Astro.props;
 const { Content, headings } = await render(post);
 const d = post.data;
 const topic = topicBySlug(d.topic);
+const series = seriesBySlug(d.series);
 const toc = headings.filter((h) => h.depth === 2);
-const date = d.date.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' });
-const len = d.minutes ? `${Math.floor(d.minutes)}:${String(Math.round((d.minutes % 1) * 60)).padStart(2, '0')}` : undefined;
-const partLabel = d.part === 0 ? 'Pilot' : d.part ? `Film ${String(d.part).padStart(2, '0')}` : undefined;
+const len = filmLength(d.minutes);
+const i = parts.findIndex((p) => p.id === post.id);
+const prev = i > 0 ? parts[i - 1] : undefined;
+const next = i >= 0 && i < parts.length - 1 ? parts[i + 1] : undefined;
 const image = d.poster ? new URL(d.poster, Astro.site).href : d.youtube ? `https://i.ytimg.com/vi/${d.youtube}/hqdefault.jpg` : undefined;
 ---
 <Base title={d.title} description={d.summary} image={image}>
   <article class="post flow">
     <header class="post-head">
-      <div class="kicker">{topic && <a class="hot" href={`/topics/${topic.slug}/`}>{topic.name}</a>}{topic && (d.series || partLabel) && <> &nbsp;/&nbsp; </>}{d.series && d.series !== topic?.name && <>{d.series} &nbsp;/&nbsp; </>}{partLabel}</div>
+      <div class="trail">
+        {topic && <a class="kicker topic" href={`/topics/${topic.slug}/`}>{topic.name}</a>}
+        {series && <a class="part" href={`/series/${series.slug}/`}><span>{series.name}</span><b>Part {d.part}</b></a>}
+      </div>
       <h1>{d.title}</h1>
       {d.dek && <p class="dek">{d.dek}</p>}
       <div class="meta">
-        <span>{date}</span>
+        <span>{fmt(d.date)}</span>
         {len && <span>Film · {len}</span>}
         {d.status === 'wip' && <span class="chip wip">Work in progress</span>}
       </div>
     </header>
 
     {d.youtube && (
-      <div class="hero w-full"><Video id={d.youtube} poster={d.poster} title={d.title} caption={`Watch the ${partLabel?.toLowerCase() ?? 'film'}`} length={len} /></div>
+      <section class="hero w-full cinema">
+        <Video id={d.youtube} poster={d.poster} title={d.title} caption={series ? `${series.name}, part ${d.part}: the film` : 'The film'} length={len} />
+      </section>
     )}
 
     {toc.length > 1 && (
       <nav class="toc" aria-label="Contents">
-        <div class="kicker">Contents</div>
-        <ol>{toc.map((h, i) => <li><a href={`#${h.slug}`}><span>{String(i + 1).padStart(2, '0')}</span>{h.text}</a></li>)}</ol>
+        <div class="kicker">In this entry</div>
+        <ol>{toc.map((h, n) => <li><a href={`#${h.slug}`}><span>{n + 1}</span>{h.text}</a></li>)}</ol>
       </nav>
     )}
     <div class="prose flow"><Content /></div>
+
+    {series && (
+      <aside class="series-end">
+        <div class="kicker">The series</div>
+        <h2><a href={`/series/${series.slug}/`}>{series.name}</a></h2>
+        <p class="q">{series.question}</p>
+        <ol>
+          {parts.map((p) => (
+            <li class:list={{ here: p.id === post.id }}>
+              <span class="pn">Part {p.data.part}</span>
+              {p.id === post.id ? <span class="t">{p.data.title} <em>you are here</em></span> : <a class="t" href={`/posts/${p.id}/`}>{p.data.title}</a>}
+            </li>
+          ))}
+        </ol>
+        {!next && series.status === 'ongoing' && <p class="more">The next part is in the works. Follow along by <a href="/rss.xml">RSS</a>.</p>}
+        {(prev || next) && (
+          <nav class="prevnext">
+            {prev ? <a href={`/posts/${prev.id}/`}><span class="kicker">← Part {prev.data.part}</span>{prev.data.title}</a> : <span />}
+            {next && <a class="r" href={`/posts/${next.id}/`}><span class="kicker">Part {next.data.part} →</span>{next.data.title}</a>}
+          </nav>
+        )}
+      </aside>
+    )}
   </article>
 </Base>
 <style>
-  /* the article is a width grid (global .flow): title in a wide-ish band, film full, text narrow, figures wide */
-  .post-head { grid-column: text-start / wide-end; padding: 4rem 0 2.4rem; }
-  h1 { font: 400 clamp(2.8rem, 6.4vw, 5.6rem)/0.98 var(--serif); letter-spacing: -.035em; margin: 1.1rem 0 0; }
-  .dek { font: italic 1.5rem/1.35 var(--serif); color: var(--ink-2); margin: 1.2rem 0 0; max-width: 40rem; }
-  .meta { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1.4rem; margin-top: 1.6rem;
+  .post-head { grid-column: text-start / wide-end; grid-row: 1; padding: 3.6rem 0 2.6rem; }
+  .trail { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem 1.2rem; }
+  .topic { color: var(--accent); text-decoration: none; }
+  .topic:hover { text-decoration: underline; }
+  .part { display: inline-flex; align-items: center; gap: .7rem; padding: .35rem .45rem .35rem .8rem; border: 1px solid var(--line);
+    border-radius: 99px; font: 500 .85rem var(--sans); color: var(--ink); text-decoration: none; }
+  .part b { font-weight: 600; font-size: .72rem; letter-spacing: .1em; text-transform: uppercase; background: var(--ink); color: #fff;
+    padding: .28rem .55rem; border-radius: 99px; }
+  .part:hover { border-color: var(--ink); }
+  h1 { font: 500 clamp(2.6rem, 5.8vw, 5rem)/1.02 var(--serif); letter-spacing: -.03em; margin: 1.3rem 0 0; }
+  .dek { font: italic 1.45rem/1.38 var(--serif); color: var(--ink-2); margin: 1.1rem 0 0; max-width: 40rem; }
+  .meta { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1.4rem; margin-top: 1.5rem;
     font: .88rem var(--sans); color: var(--ink-2); }
-  .hero { margin: 0 0 3.6rem; }
-  .kicker a.hot { text-decoration: none; }
-  .kicker a.hot:hover { text-decoration: underline; }
 
-  /* the body: the prose spans the whole frame (its own grid, same columns); the contents list sits in the left margin,
-     outside the wide column, so wide figures never run under it */
-  .toc { grid-column: full-start / wide-start; grid-row: 4; position: sticky; top: 2rem; align-self: start;
-    padding: .35rem 1.5rem 0 0; }
-  .prose { grid-column: full; grid-row: 4; }
+  /* the film: a dark band edge to edge; the picture as large as the screen allows */
+  .hero { grid-row: 2; padding-block: 2.6rem 1.6rem; margin-bottom: 3.4rem; }
+  .hero :global(.video) { max-width: min(100%, calc((100svh - 8rem) * 16 / 9)); margin-inline: auto; }
+  .hero :global(.yt), .hero :global(iframe) { box-shadow: 0 30px 80px -30px rgba(0,0,0,.8); border-radius: 4px; background: #000; }
+  .hero :global(figcaption) { color: #aab2bf; }
+  .hero :global(.len) { color: #8a93a1; }
+
+  .toc { grid-column: full-start / wide-start; grid-row: 3; position: sticky; top: 2rem; align-self: start; padding: .35rem 1.5rem 0 0; }
+  .prose { grid-column: full; grid-row: 3; }
   .toc ol { list-style: none; margin: 1rem 0 0; padding: 0; border-left: 1px solid var(--line); }
   .toc li a { display: flex; gap: .7rem; padding: .35rem 0 .35rem .9rem; font: .86rem/1.35 var(--sans);
     color: var(--ink-2); text-decoration: none; margin-left: -1px; border-left: 2px solid transparent; }
-  .toc li a span { font: .74rem var(--mono); color: var(--accent); padding-top: .1rem; }
+  .toc li a span { font: 600 .8rem var(--sans); color: var(--accent); min-width: .8rem; }
   .toc li a:hover { color: var(--ink); border-left-color: var(--accent); }
   @media (max-width: 1360px) { .toc { display: none; } }
 
-  .prose { counter-reset: sec; }
-  .prose > :global(p:first-child) { font-size: 1.32rem; line-height: 1.5; color: var(--ink); margin-top: 0; }
-  .prose :global(h2) { counter-increment: sec; display: flex; align-items: baseline; gap: .9rem;
-    font: 400 2.05rem/1.15 var(--serif); letter-spacing: -.02em; margin: 3.4rem 0 1rem; scroll-margin-top: 1.5rem; }
-  .prose :global(h2)::before { content: counter(sec, decimal-leading-zero) ' /'; font: 400 1.15rem var(--serif);
-    color: var(--accent); flex: none; }
+  /* journal numbering: sections, figures, interactives, definitions, each counted down the page */
+  .prose { counter-reset: sec fig int def; }
+  .prose > :global(p:first-child) { font-size: 1.3rem; line-height: 1.5; color: var(--ink); margin-top: 0; }
+  .prose :global(h2) { counter-increment: sec; display: flex; align-items: baseline; gap: .8rem;
+    font: 500 1.95rem/1.18 var(--serif); letter-spacing: -.02em; margin: 3.4rem 0 1rem; scroll-margin-top: 1.5rem; }
+  .prose :global(h2)::before { content: counter(sec); font: 600 1.15rem var(--sans); color: var(--accent); flex: none; }
   .prose :global(p), .prose :global(li) { color: var(--ink-2); }
   .prose :global(strong) { color: var(--ink); font-weight: 600; }
   .prose :global(blockquote) { margin: 2rem 0; padding: .1rem 0 .1rem 1.4rem; border-left: 2px solid var(--accent);
-    font: italic 1.6rem/1.35 var(--serif); color: var(--ink); }
+    font: italic 1.55rem/1.35 var(--serif); color: var(--ink); }
   .prose :global(blockquote p) { margin: 0; color: var(--ink); }
+  .prose :global(figure.fig) { counter-increment: fig; }
+  .prose :global(figure.fig figcaption)::before { content: 'Figure ' counter(fig) '.\00a0 '; font: 600 .82rem var(--sans);
+    font-style: normal; color: var(--ink); letter-spacing: .02em; }
+  .prose :global(figure.fig figcaption) { color: var(--ink-2) !important; }
+  .prose :global(figure.try) { counter-increment: int; }
+  .prose :global(.int-n)::after { content: ' ' counter(int); }
+  .prose :global(.katex-display) { margin: 1.6rem 0; }
+  .prose :global(.katex-display .tag) { color: var(--muted); }
 
-  @media (max-width: 960px) { .post-head { padding-top: 2.6rem; } }
+  /* the series, at the end of the post */
+  .series-end { grid-row: 4; margin-top: 4rem; padding: 1.6rem 1.8rem 1.4rem; border: 1px solid var(--line); border-top: 3px solid var(--ink); border-radius: 4px; }
+  .series-end h2 { font: 500 1.7rem/1.15 var(--serif); margin: .5rem 0 .3rem; }
+  .series-end h2 a { color: var(--ink); text-decoration: none; }
+  .series-end h2 a:hover { color: var(--accent); }
+  .series-end .q { margin: 0 0 1rem; color: var(--ink-2); font-style: italic; }
+  .series-end ol { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+  .series-end li { display: grid; grid-template-columns: 5.2rem 1fr; gap: 1rem; padding: .7rem 0; border-bottom: 1px solid var(--line); align-items: baseline; }
+  .series-end .pn { font: 600 .72rem var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+  .series-end .here .pn { color: var(--accent); }
+  .series-end .t { color: var(--ink); text-decoration: none; }
+  .series-end em { font: 500 .78rem var(--sans); font-style: normal; color: var(--accent); margin-left: .5rem; }
+  .series-end .more { margin: 1rem 0 0; font: .92rem var(--sans); color: var(--muted); }
+  .prevnext { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 1.2rem; }
+  .prevnext a { display: flex; flex-direction: column; gap: .25rem; color: var(--ink); text-decoration: none; }
+  .prevnext a.r { text-align: right; }
+  .prevnext .kicker { color: var(--accent); }
+
+  @media (max-width: 960px) { .post-head { padding-top: 2.4rem; } .hero { padding-block: 1rem .8rem; margin-bottom: 2.4rem; } }
+  @media (max-width: 560px) { .series-end { padding: 1.2rem 1.1rem; } .series-end li { grid-template-columns: 1fr; gap: .1rem; } }
 </style>

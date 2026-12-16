@@ -5,8 +5,8 @@ dek: One warehouse, five towns, and the first idea of convex optimization.
 summary: A short film on the first idea of convex optimization, the bowl, told through one warehouse, five towns and an AI agent that can only take small steps.
 status: wip
 topic: convex-optimization
-series: Convex optimization
-part: 0
+series: warehouse
+part: 1
 minutes: 7.3075
 youtube: HZhOl7PJonU
 poster: /posters/where-should-the-warehouse-go.jpg
@@ -16,6 +16,7 @@ import Highway from '../../components/Highway.astro';
 import Bowl from '../../components/Bowl.astro';
 import Takeaway from '../../components/Takeaway.astro';
 import TryWarehouse from '../../components/TryWarehouse.astro';
+import Definition from '../../components/Definition.astro';
 
 This is the pilot for a course of short films on convex optimization. Each film starts from a problem a company actually has and teaches only the theory that problem needs. This one starts with Amazon deciding where a new warehouse goes.
 
@@ -29,9 +30,21 @@ A warehouse stays put for years, and trucks leave it every day, so the spot deci
 
 Halfway along the highway is the obvious guess. The average of the five towns does better. The middle town does better still.
 
+In symbols: with the towns at miles $t_1, \dots, t_5$, a warehouse at mile $x$ costs
+
+$$
+f(x) = \sum_{i=1}^{5} |x - t_i| \tag{1}
+$$
+
+miles a day, one trip to each town. At $x = 20$ that is $20 + 10 + 0 + 10 + 80 = 120$.
+
 ## Why the middle town wins
 
-Take a one-mile step. Every town on the side you move toward gets one mile closer, and every town behind you gets one mile farther. A far-away town gets no extra pull.
+Take a one-mile step. Every town on the side you move toward gets one mile closer, and every town behind you gets one mile farther. A far-away town gets no extra pull. So the slope of (1) is a count:
+
+$$
+f'(x) = \#\{\text{towns west of } x\} - \#\{\text{towns east of } x\} \tag{2}
+$$
 
 > Each town gets one vote.
 
@@ -43,7 +56,19 @@ Work out the total miles for every spot on the highway and draw it. The curve go
 
 <Bowl points={[{ at: 20, best: true, label: 'mile 20: 120, the bottom', dx: 0, dy: 26, anchor: 'middle' }, { at: 32, label: 'mile 32: 136', dx: 12, dy: 22 }, { at: 50, label: 'mile 50: 190', dx: 12, dy: 22 }]} caption="Total miles from each spot to all five towns. Steep where four towns sit on one side, gentle where the votes are close." />
 
-In a bowl, a spot where no small step goes down can only be the bottom. A cost shaped like this is called **convex**. That is why an AI agent told to "step one mile at a time, only if it lowers the total, and stop when no step helps" ends at mile 20 wherever it starts: from mile 90 it walks west, from mile 0 it walks east.
+In a bowl, a spot where no small step goes down can only be the bottom. A cost shaped like this has a name.
+
+<Definition term="Convex function">
+
+A cost $f$ is **convex** when the straight line between any two points on its curve never dips below the curve: for any spots $x, y$ and any $0 \le \theta \le 1$,
+
+$$
+f(\theta x + (1 - \theta) y) \le \theta f(x) + (1 - \theta) f(y).
+$$
+
+</Definition>
+
+That is why an AI agent told to "step one mile at a time, only if it lowers the total, and stop when no step helps" ends at mile 20 wherever it starts: from mile 90 it walks west, from mile 0 it walks east.
 
 Move the warehouse yourself. Then turn on the zoning rule from the next section and look for the best spot again.
 
@@ -57,7 +82,15 @@ Real land comes with rules. Say no warehouse may stand within three miles of any
 
 Starting from mile 90, the agent stops at mile 33 with **139** miles. Mile 23 is allowed too, and costs only **123**: sixteen miles a day better. To get there, the agent would have to step through the zone around mile 30.
 
-The cost is the same bowl. What broke is the land. That gives the second test: land is **convex** when every spot between two allowed spots is allowed too. Between 23 and 33 lies a zone we may not build on, so this land fails.
+The cost is the same bowl. What broke is the land. That gives the second test.
+
+<Definition term="Convex set">
+
+A set of allowed spots $C$ is **convex** when every spot between two allowed spots is allowed too: if $x, y \in C$ and $0 \le \theta \le 1$, then $\theta x + (1 - \theta) y \in C$.
+
+</Definition>
+
+Between 23 and 33 lies a zone we may not build on, so this land fails.
 
 <Takeaway>When the cost is a bowl and the allowed land is convex, a spot where no small step helps is the best spot.</Takeaway>
 
