@@ -2,21 +2,31 @@
 
 Personal site. Astro 5, built and deployed by GitHub Actions to GitHub Pages on every push to `main`.
 
-## Add a post
-Create `src/content/posts/<slug>.md`:
+## Add a post (one post = one unit)
+Create `src/content/posts/<slug>.mdx` (or `.md` for plain text):
 
-```md
+```mdx
 ---
 title: Where should the warehouse go?
 date: 2026-12-16
-summary: One line for the post list.
-status: wip        # draft (hidden) | wip (shows a "work in progress" tag) | done
-youtube: VIDEO_ID  # optional: embeds the film at the top
+dek: One line under the title.
+summary: One or two lines for the home page and link previews.
+status: wip          # draft (hidden) | wip (shows "work in progress") | done
+series: Convex optimization   # posts with the same series later become one course site
+part: 0              # 0 = pilot, 1.. = film number
+youtube: VIDEO_ID    # the film, embedded at the top (click-to-load)
+minutes: 7.3         # film length
+poster: /posters/<slug>.jpg   # a still from the film in public/posters/; else YouTube's thumbnail
 ---
-Body in Markdown.
+import Highway from '../../components/Highway.astro';
+...
 ```
 
-Small images go next to it or in `public/`. Films go on YouTube and are embedded; large media stays in Dropbox. Nothing over a few MB belongs in this repo.
+Components in `src/components/`: `Video`, `Stats` (number cards), `Highway` (towns on a line, zones, a walk),
+`Bowl` (the exact cost curve), `Takeaway`. Figures are SVG computed from the numbers, never hand-drawn.
+
+Films go on YouTube (channel trabbani-dev, unlisted) and are embedded; large media stays in Dropbox. Nothing over a
+few MB belongs in this repo.
 
 ## A fully custom page
 Anything under `public/` is served as-is. A hand-designed page at `public/courses/convex/index.html` is served at `https://trabbani.dev/courses/convex/`.

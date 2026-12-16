@@ -1,0 +1,57 @@
+---
+// The highway: towns on a 0-100 mile line, drawn to scale.
+// props: towns, best (mile), marks [{at, label, tone: 'accent'|'muted'|'ink'}], zone (miles each side of a town that are off limits), walk {from, to}
+const { towns = [0, 10, 20, 30, 100], best, marks = [], zone = 0, walk, caption } = Astro.props;
+const W = 680, L = 30, R = 650, Y = 92;
+const x = (m: number) => L + (m / 100) * (R - L);
+const tone = (t?: string) => (t === 'accent' ? 'var(--accent)' : t === 'muted' ? 'var(--muted)' : 'var(--ink)');
+---
+<figure class="fig">
+  <div class="scroll"><svg viewBox={`0 0 ${W} 150`} role="img" aria-label={caption ?? 'Five towns on a highway'}>
+    <defs>
+      <pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+        <line x1="0" y1="0" x2="0" y2="6" stroke="#c9b9a3" stroke-width="2" />
+      </pattern>
+      <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0,0 L10,5 L0,10 z" fill="var(--accent)" />
+      </marker>
+    </defs>
+    {zone > 0 && towns.map((t) => (
+      <rect x={x(Math.max(0, t - zone))} y={Y - 14} width={x(Math.min(100, t + zone)) - x(Math.max(0, t - zone))} height="28" fill="url(#hatch)" rx="2" />
+    ))}
+    <line x1={L} y1={Y} x2={R} y2={Y} stroke="var(--ink)" stroke-width="1.5" />
+    {[0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100].map((m) => (
+      <line x1={x(m)} y1={Y + 4} x2={x(m)} y2={Y + 8} stroke="var(--muted)" stroke-width="1" />
+    ))}
+    {walk && (
+      <path d={`M ${x(walk.from)} ${Y - 82} L ${x(walk.to) + (walk.from > walk.to ? 6 : -6)} ${Y - 82}`} stroke="var(--accent)" stroke-width="1.6" stroke-dasharray="4 4" fill="none" marker-end="url(#arrow)" />
+    )}
+    {towns.map((t) => (
+      <g>
+        <circle cx={x(t)} cy={Y} r={t === best ? 7 : 5.5} fill={t === best ? 'var(--accent)' : 'var(--paper)'} stroke={t === best ? 'var(--accent)' : 'var(--ink)'} stroke-width="1.6" />
+        <text x={x(t)} y={Y + 28} text-anchor="middle" class="num">{t}</text>
+      </g>
+    ))}
+    {marks.map((m) => (
+      <g>
+        <line x1={x(m.at)} y1={Y - 9} x2={x(m.at)} y2={Y - (m.sub ? 22 : 38) - (m.row ?? 0) * 17} stroke={tone(m.tone)} stroke-width="1.4" />
+        <circle cx={x(m.at)} cy={Y} r="4" fill={tone(m.tone)} />
+        <text x={x(m.at)} y={Y - 44 - (m.row ?? 0) * 17} text-anchor="middle" class="lbl" fill={tone(m.tone)}>{m.label}</text>
+        {m.sub && <text x={x(m.at)} y={Y - 29 - (m.row ?? 0) * 17} text-anchor="middle" class="sub" fill={tone(m.tone)}>{m.sub}</text>}
+      </g>
+    ))}
+    <text x={R} y={Y + 50} text-anchor="end" class="axis">mile marker</text>
+  </svg></div>
+  {caption && <figcaption>{caption}</figcaption>}
+</figure>
+<style>
+  .fig { margin: 1.8rem 0 2rem; }
+  svg { width: 100%; height: auto; display: block; overflow: visible; }
+  .scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; padding-bottom: .2rem; }
+  @media (max-width: 600px) { svg { min-width: 600px; } }
+  .num { font: 500 13px var(--mono); fill: var(--ink-2); }
+  .lbl { font: italic 15px var(--serif); }
+  .sub { font: 500 11px var(--mono); }
+  .axis { font: 11px var(--mono); fill: var(--muted); letter-spacing: .08em; }
+  figcaption { font: italic .92rem var(--serif); color: var(--muted); margin-top: .4rem; }
+</style>

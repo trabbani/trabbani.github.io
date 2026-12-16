@@ -1,0 +1,49 @@
+---
+// Total miles from every spot on the highway, computed exactly: f(x) = sum of |x - town|.
+const { towns = [0, 10, 20, 30, 100], points = [], caption } = Astro.props;
+const f = (m: number) => towns.reduce((s: number, t: number) => s + Math.abs(m - t), 0);
+const W = 680, H = 330, L = 56, R = 650, T = 34, B = 280;
+const yMin = 50, yMax = 350;
+const x = (m: number) => L + (m / 100) * (R - L);
+const y = (v: number) => B - ((v - yMin) / (yMax - yMin)) * (B - T);
+const d = Array.from({ length: 101 }, (_, m) => `${m ? 'L' : 'M'} ${x(m).toFixed(1)} ${y(f(m)).toFixed(1)}`).join(' ');
+const yTicks = [50, 100, 150, 200, 250, 300, 350];
+---
+<figure class="fig">
+  <div class="scroll"><svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={caption ?? 'Total miles for every spot on the highway'}>
+    {yTicks.map((v) => (
+      <g>
+        <line x1={L} x2={R} y1={y(v)} y2={y(v)} stroke="var(--line)" stroke-width="1" />
+        <text x={L - 10} y={y(v) + 4} text-anchor="end" class="tick">{v}</text>
+      </g>
+    ))}
+    {towns.map((t) => (
+      <g>
+        <line x1={x(t)} x2={x(t)} y1={B} y2={B + 6} stroke="var(--muted)" />
+        <text x={x(t)} y={B + 22} text-anchor="middle" class="tick">{t}</text>
+      </g>
+    ))}
+    <line x1={L} x2={R} y1={B} y2={B} stroke="var(--ink)" stroke-width="1.2" />
+    <path d={d} fill="none" stroke="var(--accent)" stroke-width="2.6" stroke-linejoin="round" />
+    {points.map((p) => (
+      <g>
+        <circle cx={x(p.at)} cy={y(f(p.at))} r={p.best ? 6 : 4.5} fill={p.best ? 'var(--accent)' : 'var(--paper)'} stroke={p.best ? 'var(--accent)' : 'var(--ink)'} stroke-width="1.6" />
+        <text x={x(p.at) + (p.dx ?? 10)} y={y(f(p.at)) + (p.dy ?? -10)} text-anchor={p.anchor ?? 'start'} class:list={['pt', { best: p.best }]}>{p.label ?? `mile ${p.at}: ${f(p.at)}`}</text>
+      </g>
+    ))}
+    <text x={L} y={T - 18} class="axis">total miles</text>
+    <text x={R} y={B + 44} text-anchor="end" class="axis">where the warehouse goes (mile marker)</text>
+  </svg></div>
+  {caption && <figcaption>{caption}</figcaption>}
+</figure>
+<style>
+  .fig { margin: 1.8rem 0 2rem; }
+  svg { width: 100%; height: auto; display: block; overflow: visible; }
+  .scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; padding-bottom: .2rem; }
+  @media (max-width: 600px) { svg { min-width: 600px; } }
+  .tick { font: 12px var(--mono); fill: var(--muted); }
+  .axis { font: 11px var(--mono); fill: var(--muted); letter-spacing: .06em; }
+  .pt { font: italic 15px var(--serif); fill: var(--ink-2); }
+  .pt.best { fill: var(--accent); }
+  figcaption { font: italic .92rem var(--serif); color: var(--muted); margin-top: .4rem; }
+</style>

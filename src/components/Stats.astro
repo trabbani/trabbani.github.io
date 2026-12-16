@@ -1,0 +1,24 @@
+---
+// A row of number cards. items: [{ value, unit?, label, best? }]
+const { items } = Astro.props;
+---
+<div class="stats" style={`--n:${items.length}`}>
+  {items.map((s) => (
+    <div class:list={['stat', { best: s.best }]}>
+      <div class="value">{s.value}{s.unit && <span class="unit"> {s.unit}</span>}</div>
+      <div class="label">{s.label}</div>
+    </div>
+  ))}
+</div>
+<style>
+  .stats { display: grid; grid-template-columns: repeat(var(--n), 1fr); margin: 1.4rem 0 2rem;
+    border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .stat { padding: 1.1rem 1rem 1rem; text-align: center; }
+  .stat + .stat { border-left: 1px solid var(--line); }
+  .value { font: 400 2.1rem/1.1 var(--serif); letter-spacing: -.02em; }
+  .unit { font-size: 1.05rem; color: var(--ink-2); }
+  .label { margin-top: .4rem; font: 500 .7rem var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+  .best .value, .best .unit { color: var(--accent); }
+  .best .label { color: var(--accent); }
+  @media (max-width: 560px) { .value { font-size: 1.6rem; } .stat { padding: .9rem .4rem; } .label { letter-spacing: .05em; font-size: .64rem; } }
+</style>
