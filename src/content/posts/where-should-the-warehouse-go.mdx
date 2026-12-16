@@ -14,6 +14,7 @@ import Stats from '../../components/Stats.astro';
 import Highway from '../../components/Highway.astro';
 import Bowl from '../../components/Bowl.astro';
 import Takeaway from '../../components/Takeaway.astro';
+import TryWarehouse from '../../components/TryWarehouse.astro';
 
 This is the pilot for a course of short films on convex optimization. Each film starts from a problem a company actually has and teaches only the theory that problem needs. This one starts with Amazon deciding where a new warehouse goes.
 
@@ -42,6 +43,10 @@ Work out the total miles for every spot on the highway and draw it. The curve go
 <Bowl points={[{ at: 20, best: true, label: 'mile 20: 120, the bottom', dx: 0, dy: 26, anchor: 'middle' }, { at: 32, label: 'mile 32: 136', dx: 12, dy: 22 }, { at: 50, label: 'mile 50: 190', dx: 12, dy: 22 }]} caption="Total miles from each spot to all five towns. Steep where four towns sit on one side, gentle where the votes are close." />
 
 In a bowl, a spot where no small step goes down can only be the bottom. A cost shaped like this is called **convex**. That is why an AI agent told to "step one mile at a time, only if it lowers the total, and stop when no step helps" ends at mile 20 wherever it starts: from mile 90 it walks west, from mile 0 it walks east.
+
+Move the warehouse yourself. Then turn on the zoning rule from the next section and look for the best spot again.
+
+<TryWarehouse start={50} />
 
 ## Where the agent gets stuck
 
