@@ -1,0 +1,47 @@
+---
+const { title, description = 'Notes, courses and experiments by Tarek Rabbani.' } = Astro.props;
+const pageTitle = title ? `${title} · trabbani.dev` : 'trabbani.dev';
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{pageTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="alternate" type="application/rss+xml" title="trabbani.dev" href="/rss.xml" />
+    <link rel="sitemap" href="/sitemap-index.xml" />
+  </head>
+  <body>
+    <header>
+      <a class="home" href="/">trabbani.dev</a>
+      <nav><a href="/">Posts</a><a href="/rss.xml">RSS</a></nav>
+    </header>
+    <main><slot /></main>
+    <footer>Work in progress, published as it goes.</footer>
+  </body>
+</html>
+<style is:global>
+  :root { --ink:#1d1d1f; --muted:#6b6b70; --line:#e6e4df; --bg:#fbfaf7; --accent:#2f5bd3; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink);
+    font: 18px/1.65 ui-serif, Georgia, "Iowan Old Style", serif; }
+  header, main, footer { max-width: 44rem; margin: 0 auto; padding: 0 1.25rem; }
+  header { display:flex; justify-content:space-between; align-items:baseline; padding-top:2rem; padding-bottom:1rem;
+    border-bottom:1px solid var(--line); font-family: ui-sans-serif, system-ui, sans-serif; font-size:15px; }
+  header .home { font-weight:600; color:var(--ink); text-decoration:none; }
+  nav a { margin-left:1.25rem; color:var(--muted); text-decoration:none; }
+  nav a:hover { color:var(--ink); }
+  main { padding-top:2rem; padding-bottom:4rem; }
+  footer { color:var(--muted); font: 14px ui-sans-serif, system-ui, sans-serif; padding-bottom:3rem; }
+  a { color: var(--accent); }
+  h1, h2, h3 { font-family: ui-sans-serif, system-ui, sans-serif; line-height:1.25; letter-spacing:-0.01em; }
+  h1 { font-size: 2rem; margin: 0 0 .5rem; }
+  .meta { color:var(--muted); font: 14px ui-sans-serif, system-ui, sans-serif; }
+  .tag { display:inline-block; padding:0 .45em; border:1px solid var(--line); border-radius:4px; margin-left:.5em; }
+  img, video, iframe { max-width:100%; border-radius:6px; }
+  pre { background:#f2f0ea; padding:1rem; border-radius:6px; overflow-x:auto; font-size:15px; }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size:.9em; }
+  .video { position:relative; aspect-ratio:16/9; margin:1.5rem 0; }
+  .video iframe { position:absolute; inset:0; width:100%; height:100%; border:0; }
+</style>

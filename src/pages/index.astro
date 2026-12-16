@@ -1,0 +1,28 @@
+---
+import Base from '../layouts/Base.astro';
+import { getCollection } from 'astro:content';
+const posts = (await getCollection('posts', p => p.data.status !== 'draft'))
+  .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
+const fmt = (d: Date) => d.toISOString().slice(0, 10);
+---
+<Base>
+  <h1>Tarek Rabbani</h1>
+  <p>Notes from courses, films and experiments I am working on. Posts go up as the work happens, not when it is finished.</p>
+  <h2>Posts</h2>
+  <ul class="posts">
+    {posts.map(p => (
+      <li>
+        <span class="meta">{fmt(p.data.date)}</span>
+        <a href={`/posts/${p.id}/`}>{p.data.title}</a>
+        {p.data.status === 'wip' && <span class="meta tag">wip</span>}
+        {p.data.summary && <div class="summary">{p.data.summary}</div>}
+      </li>
+    ))}
+  </ul>
+</Base>
+<style>
+  .posts { list-style:none; padding:0; }
+  .posts li { padding: .9rem 0; border-bottom:1px solid var(--line); }
+  .posts .meta:first-child { margin-right: 1rem; }
+  .summary { color: var(--muted); font-size: 16px; }
+</style>
