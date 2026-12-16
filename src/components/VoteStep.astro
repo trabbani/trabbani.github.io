@@ -1,0 +1,102 @@
+---
+// Interactive: step the warehouse one mile at a time. Each town votes: closer (−1) or farther (+1).
+const { towns = [0, 10, 20, 30, 100], start = 32, width = 'wide' } = Astro.props;
+const W = 680, L = 30, R = 650, Y = 92;
+const x = (m: number) => L + (m / 100) * (R - L);
+---
+<figure class:list={['ix', 'vote', `w-${width}`]} data-towns={JSON.stringify(towns)} data-start={start}>
+  <div class="ix-head">
+    <span class="kicker"><span class="int-n">Interactive</span> · one vote per town</span>
+    <div class="ix-row">
+      <button class="ix-btn west">← Step west</button>
+      <button class="ix-btn east">Step east →</button>
+      <button class="ix-btn reset">Back to mile {start}</button>
+    </div>
+  </div>
+  <div class="ix-scroll">
+    <svg viewBox={`0 0 ${W} 175`} role="img" aria-label="Each town's vote for a one-mile step">
+      <g class="spokes">{towns.map(() => <path fill="none" stroke="var(--accent)" stroke-width="1.4" opacity=".4" />)}</g>
+      <line x1={L} y1={Y} x2={R} y2={Y} stroke="var(--ink)" stroke-width="1.5" />
+      <g class="ghost"><line y1={Y - 50} y2={Y + 4} stroke="var(--muted)" stroke-dasharray="3 3" /><text y={Y - 56} text-anchor="middle" class="axis g"></text></g>
+      {towns.map((t) => (
+        <g>
+          <circle cx={x(t)} cy={Y} r="5.5" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.6" />
+          <text x={x(t)} y={Y + 26} text-anchor="middle" class="num">{t}</text>
+          <g class="chip" transform={`translate(${x(t)} ${Y + 50})`}><rect x="-17" y="-12" width="34" height="20" rx="10" /><text text-anchor="middle" y="3"></text></g>
+        </g>
+      ))}
+      <g class="wh">
+        <rect x="-11" y="-32" width="22" height="16" rx="2" fill="var(--accent)" />
+        <path d="M -13 -32 L 0 -42 L 13 -32 Z" fill="var(--accent)" />
+        <line x1="0" y1="-16" x2="0" y2="-6" stroke="var(--accent)" stroke-width="1.5" />
+      </g>
+    </svg>
+  </div>
+  <div class="ix-out">
+    <span>Warehouse at <b class="mile"></b></span> &nbsp; <span class="big miles"></span> miles a day <span class="stopnote">no step helps: this is the median</span><br />
+    <span class="eq"></span>
+  </div>
+  <div class="cols">
+    <div class="side w"></div>
+    <div class="side e"></div>
+  </div>
+</figure>
+<script>
+  document.querySelectorAll<HTMLElement>('figure.vote').forEach((fig) => {
+    const towns: number[] = JSON.parse(fig.dataset.towns!), start = Number(fig.dataset.start);
+    const L = 30, R = 650, Y = 92, x = (m: number) => L + (m / 100) * (R - L);
+    const f = (m: number) => towns.reduce((s, t) => s + Math.abs(m - t), 0);
+    let m = start, dir: -1 | 1 = -1;
+    const q = (s: string) => fig.querySelector(s)!;
+    const chips = [...fig.querySelectorAll<SVGGElement>('.chip')], spokes = [...fig.querySelectorAll<SVGPathElement>('.spokes path')];
+    const west = q('.west') as HTMLButtonElement, east = q('.east') as HTMLButtonElement;
+    const describe = (d: -1 | 1) => {
+      const n = m + d; if (n < 0 || n > 100) return `<b>${d < 0 ? 'West' : 'East'}:</b> the end of the highway.`;
+      const closer = towns.filter((t) => Math.abs(n - t) < Math.abs(m - t)).length, farther = towns.length - closer, dv = f(n) - f(m);
+      const verdict = dv < 0 ? `<span class="good">saves ${-dv}</span>` : `<span class="bad">costs ${dv} more</span>`;
+      return `<b>${d < 0 ? 'West' : 'East'}, to mile ${n}:</b> ${closer} ${closer === 1 ? 'town' : 'towns'} closer, ${farther} farther: ${verdict}`;
+    };
+    const draw = () => {
+      const n = m + dir;
+      q('.wh').setAttribute('transform', `translate(${x(m)} ${Y})`);
+      spokes.forEach((s, i) => { const a = x(m), b = x(towns[i]), h = Math.min(40, Math.abs(b - a) * 0.3); s.setAttribute('d', a === b ? '' : `M ${a} ${Y - 6} Q ${(a + b) / 2} ${Y - 6 - h} ${b} ${Y - 6}`); });
+      const g = q('.ghost') as SVGGElement, ok = n >= 0 && n <= 100;
+      g.style.display = ok ? '' : 'none';
+      if (ok) { g.querySelector('line')!.setAttribute('x1', String(x(n))); g.querySelector('line')!.setAttribute('x2', String(x(n))); const t = g.querySelector('text')!; t.setAttribute('x', String(x(n))); t.textContent = `mile ${n}?`; }
+      chips.forEach((c, i) => { const t = towns[i]; const closer = ok && Math.abs(n - t) < Math.abs(m - t);
+        c.classList.toggle('closer', closer); c.classList.toggle('farther', ok && !closer); c.querySelector('text')!.textContent = ok ? (closer ? '−1' : '+1') : ''; });
+      q('.mile').textContent = `mile ${m}`; q('.miles').textContent = String(f(m));
+      q('.eq').textContent = `f(${m}) = ${towns.map((t) => Math.abs(m - t)).join(' + ')} = ${f(m)}`;
+      q('.side.w').innerHTML = describe(-1); q('.side.e').innerHTML = describe(1);
+      q('.side.w').classList.toggle('lit', dir < 0); q('.side.e').classList.toggle('lit', dir > 0);
+      west.disabled = m <= 0; east.disabled = m >= 100;
+      const stop = f(m - 1) > f(m) && f(m + 1) > f(m);
+      fig.classList.toggle('stopped', stop);
+    };
+    const peek = (d: -1 | 1) => () => { dir = d; draw(); };
+    west.addEventListener('mouseenter', peek(-1)); west.addEventListener('focus', peek(-1));
+    east.addEventListener('mouseenter', peek(1)); east.addEventListener('focus', peek(1));
+    west.addEventListener('click', () => { dir = -1; m = Math.max(0, m - 1); draw(); });
+    east.addEventListener('click', () => { dir = 1; m = Math.min(100, m + 1); draw(); });
+    q('.reset').addEventListener('click', () => { m = start; dir = -1; draw(); });
+    draw();
+  });
+</script>
+<style>
+  .chip rect { fill: #fff; stroke: var(--line); }
+  .chip text { font: 600 12px var(--sans); fill: var(--muted); }
+  .chip.closer rect { fill: var(--accent-soft); stroke: var(--accent); }
+  .chip.closer text { fill: var(--accent); }
+  .chip.farther rect { fill: #fdebe1; stroke: var(--warm); }
+  .chip.farther text { fill: var(--warm); }
+  .g { fill: var(--muted); }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; margin-top: .7rem; }
+  .side { background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: .55rem .75rem; font: .9rem/1.45 var(--sans); color: var(--ink-2); }
+  .side.lit { border-color: var(--ink); }
+  .side :global(.good) { color: var(--accent); font-weight: 600; }
+  .side :global(.bad) { color: var(--warm); font-weight: 600; }
+  .stopnote { display: none; margin-left: .6rem; font: italic 1rem var(--serif); color: #2f8a4f; }
+  .stopped .stopnote { display: inline; }
+  @media (max-width: 600px) { .cols { grid-template-columns: 1fr; } }
+  @media (min-width: 1100px) { .w-wide :global(.num) { font-size: 10px; } }
+</style>

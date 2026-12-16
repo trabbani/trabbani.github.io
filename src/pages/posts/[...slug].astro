@@ -125,7 +125,7 @@ const image = d.poster ? new URL(d.poster, Astro.site).href : d.youtube ? `https
   .prose :global(figure.fig figcaption)::before { content: 'Figure ' counter(fig) '.\00a0 '; font: 600 .82rem var(--sans);
     font-style: normal; color: var(--ink); letter-spacing: .02em; }
   .prose :global(figure.fig figcaption) { color: var(--ink-2) !important; }
-  .prose :global(figure.try) { counter-increment: int; }
+  .prose :global(figure.ix) { counter-increment: int; }
   .prose :global(.int-n)::after { content: ' ' counter(int); }
   .prose :global(.katex-display) { margin: 1.6rem 0; }
   .prose :global(.katex-display .tag) { color: var(--muted); }

@@ -1,0 +1,123 @@
+---
+// Interactive: the engineer's AI agent, on the painted laptop from the film. Pick a start, optionally the zoning rule,
+// and run it: it steps one mile at a time, only downhill, only on allowed land, and stops when no step helps.
+const { towns = [0, 10, 20, 30, 100], zone = 3, starts = [0, 15, 50, 90], start = 90, width = 'wide' } = Astro.props;
+const W = 680, L = 30, R = 650;
+const x = (m: number) => L + (m / 100) * (R - L);
+const f = (m: number) => towns.reduce((s: number, t: number) => s + Math.abs(m - t), 0);
+const by = (v: number) => 250 - ((v - 100) / 250) * 105;
+const bowl = Array.from({ length: 101 }, (_, m) => `${m ? 'L' : 'M'} ${x(m).toFixed(1)} ${by(f(m)).toFixed(1)}`).join(' ');
+---
+<figure class:list={['ix', 'agent', `w-${width}`]} data-towns={JSON.stringify(towns)} data-zone={zone} data-start={start}>
+  <div class="ix-head">
+    <span class="kicker"><span class="int-n">Interactive</span> · the agent</span>
+    <div class="ix-row">
+      <span class="lbl">Start at</span>{starts.map((s: number) => <button class:list={['ix-btn', 'st', { on: s === start }]} data-s={s}>mile {s}</button>)}
+      <label class="ix-toggle"><input type="checkbox" class="zoning" /> zoning</label>
+      <button class="ix-btn go run">Run the agent</button>
+    </div>
+  </div>
+  <div class="stage">
+    <img src="/art/warehouse/laptop.jpg" srcset="/art/warehouse/laptop-800.jpg 800w, /art/warehouse/laptop.jpg 1672w" sizes="(max-width: 900px) 100vw, 1100px" alt="The engineer's laptop at night, from the film" loading="lazy" />
+    <div class="screen">
+      <div class="you"><span class="who">YOU</span><span class="ask"></span></div>
+      <svg viewBox={`0 0 ${W} 262`} aria-hidden="true">
+        <g class="zones" style="display:none">{towns.map((t) => <rect x={x(Math.max(0, t - zone))} y="46" width={x(Math.min(100, t + zone)) - x(Math.max(0, t - zone))} height="28" rx="2" />)}</g>
+        <line x1={L} y1="60" x2={R} y2="60" class="hw" />
+        {towns.map((t) => <g><circle cx={x(t)} cy="60" r="6" class="town" /><text x={x(t)} y="92" text-anchor="middle" class="tn">{t}</text></g>)}
+        <path class="trail" />
+        <circle class="me" cy="60" r="8" />
+        <text x={L} y="128" class="cap">total miles, every spot</text>
+        <path d={bowl} class="bowl" />
+        <path class="btrail" />
+        <circle class="bme" r="6" />
+      </svg>
+      <div class="log"><span class="who agent-w">AGENT</span><span class="say"></span></div>
+    </div>
+  </div>
+  <div class="ix-verdict"></div>
+</figure>
+<script>
+  document.querySelectorAll<HTMLElement>('figure.agent').forEach((fig) => {
+    const towns: number[] = JSON.parse(fig.dataset.towns!), zone = Number(fig.dataset.zone);
+    const L = 30, R = 650, x = (m: number) => L + (m / 100) * (R - L), by = (v: number) => 250 - ((v - 100) / 250) * 105;
+    const f = (m: number) => towns.reduce((s, t) => s + Math.abs(m - t), 0);
+    const q = <T extends Element>(s: string) => fig.querySelector<T>(s)!;
+    const zoning = q<HTMLInputElement>('.zoning');
+    let start = Number(fig.dataset.start), timer = 0;
+    const banned = (m: number) => zoning.checked && towns.some((t) => Math.abs(m - t) < zone);
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const show = (path: number[], done: boolean) => {
+      const m = path[path.length - 1];
+      q('.me').setAttribute('cx', String(x(m)));
+      q('.bme').setAttribute('cx', String(x(m))); q('.bme').setAttribute('cy', String(by(f(m))));
+      q('.trail').setAttribute('d', path.length > 1 ? `M ${x(path[0])} 60 L ${x(m)} 60` : '');
+      q('.btrail').setAttribute('d', path.map((p, i) => `${i ? 'L' : 'M'} ${x(p)} ${by(f(p))}`).join(' '));
+      const way = path.length < 2 ? '' : path[1] < path[0] ? 'west' : 'east';
+      q('.say').textContent = done
+        ? (path.length < 2 ? `Starting at mile ${path[0]}, no step helps. I stop right here: ${f(m)} miles.` : `Starting at mile ${path[0]}, I walk ${way}, and I stop at mile ${m}: ${f(m)} miles.`)
+        : `mile ${m} · ${f(m)} miles${path.length > 1 ? ` · ${path.length - 1} ${path.length === 2 ? 'step' : 'steps'}` : ''}`;
+    };
+    const reset = () => {
+      clearInterval(timer); q('.zones').setAttribute('style', zoning.checked ? '' : 'display:none');
+      q('.ask').textContent = `Start at mile ${start}. Step one mile at a time, only if it lowers the total${zoning.checked ? ', and only on allowed land' : ''}. Stop when no step helps.`;
+      const v = q<HTMLElement>('.ix-verdict'); v.className = 'ix-verdict'; v.textContent = 'Press "Run the agent".';
+      if (banned(start)) { q('.say').textContent = `Mile ${start} is inside a zone. Give me an allowed start.`; q('.trail').setAttribute('d', ''); q('.btrail').setAttribute('d', '');
+        q('.me').setAttribute('cx', String(x(start))); q('.bme').setAttribute('cx', String(x(start))); q('.bme').setAttribute('cy', String(by(f(start)))); v.textContent = 'Pick another start.'; return false; }
+      show([start], false); return true;
+    };
+    const run = () => {
+      if (!reset()) return;
+      const path = [start];
+      for (;;) { const m = path[path.length - 1];
+        const next = [m - 1, m + 1].filter((n) => n >= 0 && n <= 100 && !banned(n) && f(n) < f(m)).sort((a, b) => f(a) - f(b))[0];
+        if (next === undefined) break; path.push(next); }
+      const finish = () => {
+        show(path, true);
+        const end = path[path.length - 1], ok = Array.from({ length: 101 }, (_, k) => k).filter((k) => !banned(k));
+        const best = Math.min(...ok.map(f)), bests = ok.filter((k) => f(k) === best).sort((a, b) => Math.abs(a - end) - Math.abs(b - end));
+        const v = q<HTMLElement>('.ix-verdict');
+        if (f(end) === best) { v.className = 'ix-verdict yes';
+          v.innerHTML = zoning.checked ? `<b>The best allowed spot.</b> Mile ${end} ties with mile ${bests.find((k) => k !== end)} at ${best} miles. From here the agent happened to have a clear path.` : `<b>The bottom of the bowl.</b> Wherever it starts, the agent ends at mile 20 with 120 miles: the cost is a bowl, and the land has no gaps.`; }
+        else { v.className = 'ix-verdict no';
+          v.innerHTML = `<b>Stuck.</b> Mile ${bests[0]} is allowed too, and costs only ${best}: ${f(end) - best} miles a day better. To get there, the agent would have to step through a zone.`; }
+      };
+      if (reduce) return finish();
+      let i = 1; timer = window.setInterval(() => { if (i >= path.length) { clearInterval(timer); finish(); return; } show(path.slice(0, ++i), false); }, 45);
+    };
+    fig.querySelectorAll<HTMLButtonElement>('.st').forEach((b) => b.addEventListener('click', () => {
+      start = Number(b.dataset.s); fig.querySelectorAll('.st').forEach((o) => o.classList.toggle('on', o === b)); reset(); }));
+    zoning.addEventListener('change', reset); q('.run').addEventListener('click', run); reset();
+  });
+</script>
+<style>
+  .lbl { font: .85rem var(--sans); color: var(--ink-2); margin-right: .1rem; }
+  .ix-row :global(.ix-toggle) { margin: 0 .4rem; }
+  .stage { position: relative; container-type: inline-size; border-radius: 6px; overflow: hidden; background: var(--night); }
+  .stage img { display: block; width: 100%; aspect-ratio: 1672 / 941; object-fit: cover; }
+  /* the painted screen: 8.4% from the left, 6.1% from the top, 83.3% wide, 84.2% tall */
+  .screen { position: absolute; left: 9.4%; top: 7.6%; width: 81.3%; height: 81%; display: flex; flex-direction: column; justify-content: center;
+    gap: 1.6cqw; padding: 2.4cqw 3cqw; color: #dfe6f3; font: 400 1.55cqw/1.45 var(--mono); }
+  .who { display: inline-block; font-weight: 600; font-size: .85em; letter-spacing: .1em; padding: .15em .55em; border-radius: 3px; margin-right: .8em; background: #26334f; color: #b9c8e6; }
+  .agent-w { background: #1f4fd6; color: #fff; }
+  .you, .log { min-height: 2.9em; }
+  .ask { color: #f2f5fa; }
+  .say { color: #fff; }
+  .screen svg { width: 100%; height: auto; }
+  .zones rect { fill: rgba(239,141,96,.28); }
+  .hw { stroke: #8ea0bf; stroke-width: 1.6; }
+  .town { fill: #0f1a33; stroke: #c9d4ea; stroke-width: 1.8; }
+  .tn { font: 500 14px var(--mono); fill: #a9b7d3; }
+  .cap { font: 12px var(--mono); fill: #7f8fae; letter-spacing: .06em; }
+  .bowl { fill: none; stroke: #55627d; stroke-width: 2.4; }
+  .trail { stroke: #ffb347; stroke-width: 4; opacity: .85; }
+  .btrail { fill: none; stroke: #ffb347; stroke-width: 3; }
+  .me { fill: #ffb347; stroke: #fff; stroke-width: 2; }
+  .bme { fill: #ffb347; }
+  /* phones: the painted screen is too small to read, so the screen sits under the picture */
+  @container (max-width: 640px) {
+    .screen { position: static; width: auto; height: auto; padding: 1rem; gap: .8rem; font-size: .82rem; background: #0b1226; }
+    .stage img { display: none; }
+    .tn { font-size: 26px; } .cap { font-size: 22px; } .town { r: 9; } .me { r: 12; }
+  }
+</style>

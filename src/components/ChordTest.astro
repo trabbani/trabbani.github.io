@@ -1,0 +1,82 @@
+---
+// Interactive: the chord test for a convex cost. Pick two spots; the straight line between their totals must never
+// run below the curve. Second mode: a second warehouse already stands at mile `other`; each town uses the closer one.
+const { towns = [0, 10, 20, 30, 100], other = 60, a = 10, b = 90, width = 'wide' } = Astro.props;
+const W = 680, L = 52, R = 650, T = 26, B = 236, yMin = 0, yMax = 360;
+const x = (m: number) => L + (m / 100) * (R - L);
+const y = (v: number) => B - ((v - yMin) / (yMax - yMin)) * (B - T);
+const one = (m: number) => towns.reduce((s: number, t: number) => s + Math.abs(m - t), 0);
+const two = (m: number) => towns.reduce((s: number, t: number) => s + Math.min(Math.abs(m - t), Math.abs(other - t)), 0);
+const path = (g: (m: number) => number) => Array.from({ length: 201 }, (_, i) => { const m = i / 2; return `${i ? 'L' : 'M'} ${x(m).toFixed(1)} ${y(g(m)).toFixed(1)}`; }).join(' ');
+---
+<figure class:list={['ix', 'chord', `w-${width}`]} data-towns={JSON.stringify(towns)} data-other={other}>
+  <div class="ix-head">
+    <span class="kicker"><span class="int-n">Interactive</span> · the chord test</span>
+    <div class="ix-row"><button class="ix-btn mode on" data-m="one">One warehouse</button><button class="ix-btn mode" data-m="two">A second warehouse at mile {other}</button></div>
+  </div>
+  <div class="ix-scroll">
+    <svg viewBox={`0 0 ${W} 286`} role="img" aria-label="The chord test on the total-miles curve">
+      {[0, 100, 200, 300].map((v) => <g><line x1={L} x2={R} y1={y(v)} y2={y(v)} stroke="var(--line)" /><text x={L - 8} y={y(v) + 4} text-anchor="end" class="num">{v}</text></g>)}
+      {[0, 20, 40, 60, 80, 100].map((m) => <text x={x(m)} y={B + 20} text-anchor="middle" class="num">{m}</text>)}
+      <text x={L} y={T - 10} class="axis">total miles</text>
+      <text x={R} y={B + 38} text-anchor="end" class="axis">where the warehouse goes (mile marker)</text>
+      <path class="c one" d={path(one)} />
+      <path class="c two" d={path(two)} style="display:none" />
+      <g class="w2" style="display:none"><line x1={x(other)} x2={x(other)} y1={B} y2={T + 6} stroke="var(--muted)" stroke-dasharray="3 4" /><text x={x(other) + 6} y={T + 16} class="axis">second warehouse</text></g>
+      <path class="above" />
+      <line class="ch" />
+      <circle class="pa" r="6" /><circle class="pb" r="6" />
+    </svg>
+  </div>
+  <div class="two-sliders">
+    <label>Spot A <input class="sa" type="range" min="0" max="100" value={a} /></label>
+    <label>Spot B <input class="sb" type="range" min="0" max="100" value={b} /></label>
+  </div>
+  <div class="ix-verdict"></div>
+</figure>
+<script>
+  document.querySelectorAll<HTMLElement>('figure.chord').forEach((fig) => {
+    const towns: number[] = JSON.parse(fig.dataset.towns!), other = Number(fig.dataset.other);
+    const L = 52, R = 650, T = 26, B = 236, x = (m: number) => L + (m / 100) * (R - L), y = (v: number) => B - (v / 360) * (B - T);
+    const one = (m: number) => towns.reduce((s, t) => s + Math.abs(m - t), 0);
+    const two = (m: number) => towns.reduce((s, t) => s + Math.min(Math.abs(m - t), Math.abs(other - t)), 0);
+    let g = one;
+    const sa = fig.querySelector<HTMLInputElement>('.sa')!, sb = fig.querySelector<HTMLInputElement>('.sb')!;
+    const ch = fig.querySelector('.ch')!, pa = fig.querySelector('.pa')!, pb = fig.querySelector('.pb')!, above = fig.querySelector('.above')!;
+    const verdict = fig.querySelector<HTMLElement>('.ix-verdict')!;
+    const draw = () => {
+      const a = Math.min(+sa.value, +sb.value), b = Math.max(+sa.value, +sb.value);
+      const ga = g(a), gb = g(b), chord = (m: number) => (b === a ? ga : ga + ((gb - ga) * (m - a)) / (b - a));
+      ch.setAttribute('x1', String(x(a))); ch.setAttribute('y1', String(y(ga))); ch.setAttribute('x2', String(x(b))); ch.setAttribute('y2', String(y(gb)));
+      pa.setAttribute('cx', String(x(+sa.value))); pa.setAttribute('cy', String(y(g(+sa.value))));
+      pb.setAttribute('cx', String(x(+sb.value))); pb.setAttribute('cy', String(y(g(+sb.value))));
+      let worst = 0, at = a, d = '';
+      for (let k = a * 2; k <= b * 2; k++) { const m = k / 2, gap = g(m) - chord(m);
+        if (gap > 1e-9) { d += `M ${x(m)} ${y(chord(m))} L ${x(m)} ${y(g(m))} `; if (gap > worst) { worst = gap; at = m; } } }
+      above.setAttribute('d', d);
+      const ok = worst <= 1e-9;
+      verdict.className = 'ix-verdict ' + (ok ? 'yes' : 'no');
+      verdict.innerHTML = b - a < 2 ? 'Pull the two spots apart.' : ok
+        ? `<b>Passes.</b> Between mile ${a} and mile ${b} the straight line never runs below the curve. Try any two spots: on this curve it always passes.`
+        : `<b>Fails.</b> At mile ${at} the curve rises ${Math.round(worst)} miles above the straight line from mile ${a} to mile ${b}. Not a bowl: the cost has two valleys.`;
+    };
+    fig.querySelectorAll<HTMLButtonElement>('.mode').forEach((btn) => btn.addEventListener('click', () => {
+      const two_ = btn.dataset.m === 'two'; g = two_ ? two : one;
+      fig.querySelectorAll('.mode').forEach((o) => o.classList.toggle('on', o === btn));
+      (fig.querySelector('.c.one') as SVGElement).style.display = two_ ? 'none' : '';
+      (fig.querySelector('.c.two') as SVGElement).style.display = two_ ? '' : 'none';
+      (fig.querySelector('.w2') as SVGElement).style.display = two_ ? '' : 'none';
+      draw();
+    }));
+    sa.addEventListener('input', draw); sb.addEventListener('input', draw); draw();
+  });
+</script>
+<style>
+  .c { fill: none; stroke: var(--ink); stroke-width: 2.4; }
+  .ch { stroke: var(--accent); stroke-width: 2; }
+  .above { stroke: var(--warm); stroke-width: 2.2; opacity: .55; }
+  .pa, .pb { fill: var(--accent); stroke: #fff; stroke-width: 2; }
+  .two-sliders { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2rem; margin-top: .5rem; }
+  .two-sliders label { font: .85rem var(--sans); color: var(--ink-2); display: grid; gap: .2rem; }
+  @media (min-width: 1100px) { .w-wide :global(.num) { font-size: 10px; } .w-wide :global(.axis) { font-size: 8.5px; } }
+</style>

@@ -76,3 +76,30 @@ a:hover { color: var(--ink); }
 /* KaTeX: display maths scrolls sideways on phones rather than overflowing */
 .katex-display { overflow-x: auto; overflow-y: hidden; padding: .3rem 0; }
 .katex { font-size: 1.08em; }
+
+/* Interactives: one shared look. Each is a figure.ix; the post numbers them "Interactive 1, 2, ...". */
+.ix { margin: 2.2rem 0 2.6rem; padding: 1.2rem 1.4rem 1.3rem; border: 1px solid var(--line); border-radius: 8px; background: var(--paper-2); }
+.ix-head { display: flex; justify-content: space-between; align-items: center; gap: .6rem 1rem; flex-wrap: wrap; margin-bottom: .5rem; }
+.ix-head .kicker { color: var(--accent); }
+.ix-row { display: flex; flex-wrap: wrap; gap: .45rem; align-items: center; }
+.ix-btn { font: 500 .84rem/1 var(--sans); border: 1px solid #cfd5de; background: #fff; color: var(--ink); padding: .5rem .8rem; border-radius: 99px; cursor: pointer; }
+.ix-btn:hover { border-color: var(--ink); }
+.ix-btn.on { background: var(--ink); border-color: var(--ink); color: #fff; }
+.ix-btn.go { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+.ix-btn:disabled { opacity: .4; cursor: default; }
+.ix-toggle { font: .85rem var(--sans); color: var(--ink-2); display: inline-flex; gap: .45rem; align-items: center; cursor: pointer; }
+.ix-toggle input, .ix input[type=range] { accent-color: var(--accent); }
+.ix input[type=range] { width: 100%; }
+.ix-scroll { overflow-x: auto; }
+.ix svg { width: 100%; height: auto; display: block; overflow: visible; }
+@media (max-width: 600px) { .ix-scroll svg { min-width: 560px; } }
+.ix svg .num { font: 500 13px var(--mono); fill: var(--ink-2); }
+.ix svg .axis { font: 11px var(--mono); fill: var(--muted); letter-spacing: .06em; }
+.ix-out { font: .95rem/1.5 var(--sans); color: var(--ink-2); margin-top: .6rem; }
+.ix-out b { color: var(--ink); font-weight: 600; }
+.ix-out .big { font: 400 1.6rem var(--serif); color: var(--accent); }
+.ix-out .eq { font: .9rem var(--mono); color: var(--ink-2); }
+.ix-verdict { margin-top: .7rem; padding: .6rem .8rem; border-radius: 6px; font: .95rem/1.45 var(--sans); background: #fff; border-left: 3px solid var(--muted); }
+.ix-verdict.yes { border-left-color: #2f8a4f; }
+.ix-verdict.no { border-left-color: #c2410c; }
+:root { --warm: #c2410c; }

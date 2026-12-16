@@ -1,96 +1,86 @@
 ---
-// Interactive: drag the warehouse along the highway; the total miles and the bowl update. Optional zoning rule.
-const { towns = [0, 10, 20, 30, 100], start = 50, zone = 3, width = 'wide' } = Astro.props;
+// Interactive: drag the warehouse along the highway; each truck's miles, the total and the bowl update.
+// presets: buttons that jump to a named spot; zoning: show the zoning switch.
+const { towns = [0, 10, 20, 30, 100], start = 50, zone = 3, zoning = true, presets = [], width = 'wide', label = 'try it' } = Astro.props;
 const W = 680, L = 30, R = 650;
 const x = (m: number) => L + (m / 100) * (R - L);
 const f = (m: number) => towns.reduce((s: number, t: number) => s + Math.abs(m - t), 0);
-// mini bowl geometry
-const BT = 150, BB = 250, yMin = 100, yMax = 350;
+const BT = 158, BB = 258, yMin = 100, yMax = 350;
 const by = (v: number) => BB - ((v - yMin) / (yMax - yMin)) * (BB - BT);
 const bowl = Array.from({ length: 101 }, (_, m) => `${m ? 'L' : 'M'} ${x(m).toFixed(1)} ${by(f(m)).toFixed(1)}`).join(' ');
 ---
-<figure class:list={['try', `w-${width}`]} data-towns={JSON.stringify(towns)} data-zone={zone}>
-  <div class="head">
-    <span class="kicker hot"><span class="int-n">Interactive</span> · try it</span>
-    <label class="toggle"><input type="checkbox" class="zoning" /> zoning: nothing within {zone} miles of a town</label>
+<figure class:list={['ix', 'try-wh', `w-${width}`]} data-towns={JSON.stringify(towns)} data-zone={zone}>
+  <div class="ix-head">
+    <span class="kicker"><span class="int-n">Interactive</span> · {label}</span>
+    {presets.length > 0 && <div class="ix-row">{presets.map((p: any) => <button class="ix-btn preset" data-at={p.at}>{p.label}</button>)}</div>}
+    {zoning && <label class="ix-toggle"><input type="checkbox" class="zoning" /> zoning: nothing within {zone} miles of a town</label>}
   </div>
-  <div class="scroll">
-    <svg viewBox={`0 0 ${W} 270`} role="img" aria-label="Move the warehouse and see the total miles">
+  <div class="ix-scroll">
+    <svg viewBox={`0 0 ${W} 275`} role="img" aria-label="Move the warehouse and see the total miles">
       <g class="zones" style="display:none">
-        {towns.map((t) => (
-          <rect x={x(Math.max(0, t - zone))} y="66" width={x(Math.min(100, t + zone)) - x(Math.max(0, t - zone))} height="28" fill="#e8ecf3" rx="2" />
-        ))}
+        {towns.map((t) => <rect x={x(Math.max(0, t - zone))} y="76" width={x(Math.min(100, t + zone)) - x(Math.max(0, t - zone))} height="28" fill="#f6dccd" rx="2" />)}
       </g>
       <g class="spokes">{towns.map(() => <path fill="none" stroke="var(--accent)" stroke-width="1.6" opacity=".55" />)}</g>
-      <line x1={L} y1="80" x2={R} y2="80" stroke="var(--ink)" stroke-width="1.5" />
-      {towns.map((t) => (
-        <g>
-          <circle cx={x(t)} cy="80" r="5.5" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.6" />
-          <text x={x(t)} y="108" text-anchor="middle" class="num">{t}</text>
-        </g>
-      ))}
+      <g class="dists">{towns.map(() => <text class="d" text-anchor="middle"></text>)}</g>
+      <line x1={L} y1="90" x2={R} y2="90" stroke="var(--ink)" stroke-width="1.5" />
+      {towns.map((t) => (<g><circle cx={x(t)} cy="90" r="5.5" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.6" /><text x={x(t)} y="118" text-anchor="middle" class="num">{t}</text></g>))}
       <g class="wh">
         <rect x="-11" y="-32" width="22" height="16" rx="2" fill="var(--accent)" />
         <path d="M -13 -32 L 0 -42 L 13 -32 Z" fill="var(--accent)" />
         <line x1="0" y1="-16" x2="0" y2="-6" stroke="var(--accent)" stroke-width="1.5" />
       </g>
-      <text x={L} y="140" class="axis">total miles, every spot</text>
+      <text x={L} y="148" class="axis">total miles, every spot</text>
       <path d={bowl} fill="none" stroke="#9aa6b8" stroke-width="2.4" />
       <circle class="bdot" r="6" fill="var(--accent)" />
     </svg>
   </div>
   <input class="slider" type="range" min="0" max="100" step="1" value={start} aria-label="Warehouse mile marker" />
-  <div class="readout">
-    <span>Warehouse at <b class="mile">mile {start}</b></span>
-    <span class="total"><b class="miles">{f(start)}</b> miles a day</span>
-    <span class="note"></span>
+  <div class="ix-out">
+    <span>Warehouse at <b class="mile">mile {start}</b></span> &nbsp;
+    <span class="big miles">{f(start)}</span> miles a day &nbsp; <span class="note"></span><br />
+    <span class="eq"></span>
   </div>
 </figure>
 <script>
-  document.querySelectorAll<HTMLElement>('figure.try').forEach((fig) => {
+  document.querySelectorAll<HTMLElement>('figure.try-wh').forEach((fig) => {
     const towns: number[] = JSON.parse(fig.dataset.towns!);
     const zone = Number(fig.dataset.zone);
     const L = 30, R = 650, x = (m: number) => L + (m / 100) * (R - L);
-    const BT = 150, BB = 250, by = (v: number) => BB - ((v - 100) / 250) * (BB - BT);
+    const by = (v: number) => 258 - ((v - 100) / 250) * 100;
     const f = (m: number) => towns.reduce((s, t) => s + Math.abs(m - t), 0);
     const slider = fig.querySelector<HTMLInputElement>('.slider')!;
-    const zoning = fig.querySelector<HTMLInputElement>('.zoning')!;
-    const wh = fig.querySelector<SVGGElement>('.wh')!;
-    const dot = fig.querySelector<SVGCircleElement>('.bdot')!;
-    const spokes = [...fig.querySelectorAll<SVGPathElement>('.spokes path')];
+    const zoning = fig.querySelector<HTMLInputElement>('.zoning');
+    const wh = fig.querySelector<SVGGElement>('.wh')!, dot = fig.querySelector<SVGCircleElement>('.bdot')!;
+    const spokes = [...fig.querySelectorAll<SVGPathElement>('.spokes path')], dists = [...fig.querySelectorAll<SVGTextElement>('.dists text')];
     const zones = fig.querySelector<SVGGElement>('.zones')!;
-    const mile = fig.querySelector('.mile')!, miles = fig.querySelector('.miles')!, note = fig.querySelector('.note')!;
-    const banned = (m: number) => zoning.checked && towns.some((t) => Math.abs(m - t) < zone);
+    const mile = fig.querySelector('.mile')!, miles = fig.querySelector('.miles')!, note = fig.querySelector('.note')!, eq = fig.querySelector('.eq')!;
+    const presets = [...fig.querySelectorAll<HTMLButtonElement>('.preset')];
+    const on = () => !!zoning?.checked;
+    const banned = (m: number) => on() && towns.some((t) => Math.abs(m - t) < zone);
     const update = () => {
       const m = Number(slider.value), v = f(m), bad = banned(m);
-      wh.setAttribute('transform', `translate(${x(m)} 80)`);
-      spokes.forEach((s, i) => { const a = x(m), b = x(towns[i]), h = Math.min(46, Math.abs(b - a) * 0.35); s.setAttribute('d', a === b ? '' : `M ${a} 74 Q ${(a + b) / 2} ${74 - h} ${b} 74`); });
+      wh.setAttribute('transform', `translate(${x(m)} 90)`);
+      spokes.forEach((s, i) => { const a = x(m), b = x(towns[i]), h = Math.min(46, Math.abs(b - a) * 0.35);
+        s.setAttribute('d', a === b ? '' : `M ${a} 84 Q ${(a + b) / 2} ${84 - h} ${b} 84`);
+        const d = dists[i]; d.textContent = a === b ? '' : String(Math.abs(m - towns[i])); d.setAttribute('x', String((a + b) / 2)); d.setAttribute('y', String(84 - h * 0.5 - 6)); });
       dot.setAttribute('cx', String(x(m))); dot.setAttribute('cy', String(by(v)));
-      zones.style.display = zoning.checked ? '' : 'none';
+      zones.style.display = on() ? '' : 'none';
       mile.textContent = `mile ${m}`; miles.textContent = String(v);
+      eq.textContent = `f(${m}) = ${towns.map((t) => Math.abs(m - t)).join(' + ')} = ${v}`;
       fig.classList.toggle('bad', bad);
+      presets.forEach((p) => p.classList.toggle('on', Number(p.dataset.at) === m));
       const best = Math.min(...Array.from({ length: 101 }, (_, k) => k).filter((k) => !banned(k)).map(f));
-      note.textContent = bad ? 'not allowed: too close to a town' : v === best ? (zoning.checked ? 'the best allowed spot' : 'the best spot') : `${v - best} more than the best${zoning.checked ? ' allowed' : ''} spot`;
+      note.textContent = bad ? 'not allowed: too close to a town' : v === best ? (on() ? 'the best allowed spot' : 'the best spot') : `${v - best} more than the best${on() ? ' allowed' : ''} spot`;
     };
-    slider.addEventListener('input', update); zoning.addEventListener('change', update); update();
+    presets.forEach((p) => p.addEventListener('click', () => { slider.value = p.dataset.at!; update(); }));
+    slider.addEventListener('input', update); zoning?.addEventListener('change', update); update();
   });
 </script>
 <style>
-  .try { margin: 2rem 0 2.4rem; padding: 1.2rem 1.4rem 1.3rem; border: 1px solid var(--line); border-radius: 8px; background: var(--paper-2); }
-  .head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; margin-bottom: .4rem; }
-  .toggle input { accent-color: var(--accent); }
-  .toggle { font: .85rem var(--sans); color: var(--ink-2); display: inline-flex; gap: .45rem; align-items: center; cursor: pointer; }
-  .scroll { overflow-x: auto; }
-  svg { width: 100%; height: auto; display: block; overflow: visible; }
-  @media (max-width: 600px) { svg { min-width: 560px; } }
-  .num { font: 500 13px var(--mono); fill: var(--ink-2); }
-  .axis { font: 11px var(--mono); fill: var(--muted); letter-spacing: .06em; }
-  .slider { width: 100%; accent-color: var(--accent); margin: .6rem 0 .2rem; }
-  .readout { display: flex; flex-wrap: wrap; gap: .4rem 1.6rem; align-items: baseline; font: .95rem var(--sans); color: var(--ink-2); }
-  .readout b { color: var(--ink); font-weight: 600; }
-  .total b { font: 400 1.6rem var(--serif); color: var(--accent); }
+  .slider { margin: .6rem 0 .1rem; }
+  .d { font: 500 11px var(--mono); fill: var(--accent); }
   .note { font: italic 1rem var(--serif); color: var(--muted); }
-  .try.bad .total b { color: var(--muted); text-decoration: line-through; }
-  .try.bad .note { color: #a33; }
-  @media (min-width: 1100px) { .w-wide .num { font-size: 10px; } .w-wide .axis { font-size: 8.5px; } }
+  .bad .miles { color: var(--muted); text-decoration: line-through; }
+  .bad .note { color: var(--warm); }
+  @media (min-width: 1100px) { .w-wide :global(.num) { font-size: 10px; } .w-wide :global(.axis) { font-size: 8.5px; } .w-wide .d { font-size: 9px; } }
 </style>
