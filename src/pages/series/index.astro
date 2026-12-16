@@ -4,11 +4,11 @@ import SeriesCard from '../../components/SeriesCard.astro';
 import { posts, liveSeries } from '../../lib/posts';
 const all = liveSeries(await posts());
 ---
-<Base title="Series" description="Each series takes one problem from the question to the answer, a few posts and films at a time.">
+<Base title="Series" description="Each series takes one problem from the question to the answer, a few posts at a time.">
   <header class="head">
     <div class="kicker">Series</div>
     <h1>One problem, start to finish</h1>
-    <p>Each series takes one real problem from the question to the answer, a few posts and films at a time.</p>
+    <p>Each series takes one real problem from the question to the answer, a few posts at a time.</p>
   </header>
   <div class="list">{all.map((s) => <SeriesCard series={s} />)}</div>
 </Base>
