@@ -1,6 +1,6 @@
 ---
 // Interactive: drag the warehouse along the highway; the total miles and the bowl update. Optional zoning rule.
-const { towns = [0, 10, 20, 30, 100], start = 50, zone = 3 } = Astro.props;
+const { towns = [0, 10, 20, 30, 100], start = 50, zone = 3, width = 'wide' } = Astro.props;
 const W = 680, L = 30, R = 650;
 const x = (m: number) => L + (m / 100) * (R - L);
 const f = (m: number) => towns.reduce((s: number, t: number) => s + Math.abs(m - t), 0);
@@ -9,7 +9,7 @@ const BT = 150, BB = 250, yMin = 100, yMax = 350;
 const by = (v: number) => BB - ((v - yMin) / (yMax - yMin)) * (BB - BT);
 const bowl = Array.from({ length: 101 }, (_, m) => `${m ? 'L' : 'M'} ${x(m).toFixed(1)} ${by(f(m)).toFixed(1)}`).join(' ');
 ---
-<figure class="try" data-towns={JSON.stringify(towns)} data-zone={zone}>
+<figure class:list={['try', `w-${width}`]} data-towns={JSON.stringify(towns)} data-zone={zone}>
   <div class="head">
     <span class="kicker hot">Try it</span>
     <label class="toggle"><input type="checkbox" class="zoning" /> zoning: nothing within {zone} miles of a town</label>
@@ -92,4 +92,5 @@ const bowl = Array.from({ length: 101 }, (_, m) => `${m ? 'L' : 'M'} ${x(m).toFi
   .note { font: italic 1rem var(--serif); color: var(--muted); }
   .try.bad .total b { color: var(--muted); text-decoration: line-through; }
   .try.bad .note { color: #a33; }
+  @media (min-width: 1100px) { .w-wide .num { font-size: 10px; } .w-wide .axis { font-size: 8.5px; } }
 </style>

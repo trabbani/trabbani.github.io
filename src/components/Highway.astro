@@ -1,12 +1,12 @@
 ---
 // The highway: towns on a 0-100 mile line, drawn to scale.
 // props: towns, best (mile), marks [{at, label, tone: 'accent'|'muted'|'ink'}], zone (miles each side of a town that are off limits), walk {from, to}
-const { towns = [0, 10, 20, 30, 100], best, marks = [], zone = 0, walk, caption } = Astro.props;
+const { towns = [0, 10, 20, 30, 100], best, marks = [], zone = 0, walk, caption, width = 'wide' } = Astro.props;
 const W = 680, L = 30, R = 650, Y = 92;
 const x = (m: number) => L + (m / 100) * (R - L);
 const tone = (t?: string) => (t === 'accent' ? 'var(--accent)' : t === 'muted' ? 'var(--muted)' : 'var(--ink)');
 ---
-<figure class="fig">
+<figure class:list={['fig', `w-${width}`]}>
   <div class="scroll"><svg viewBox={`0 0 ${W} 150`} role="img" aria-label={caption ?? 'Five towns on a highway'}>
     <defs>
       <pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
@@ -54,4 +54,5 @@ const tone = (t?: string) => (t === 'accent' ? 'var(--accent)' : t === 'muted' ?
   .sub { font: 500 11px var(--mono); }
   .axis { font: 11px var(--mono); fill: var(--muted); letter-spacing: .08em; }
   figcaption { font: italic .92rem var(--serif); color: var(--muted); margin-top: .4rem; }
+  @media (min-width: 1100px) { .w-wide .num { font-size: 10px; } .w-wide .lbl { font-size: 12px; } .w-wide .sub { font-size: 9px; } .w-wide .axis { font-size: 8.5px; } }
 </style>

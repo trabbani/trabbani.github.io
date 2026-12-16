@@ -1,8 +1,8 @@
 ---
 // A row of number cards. items: [{ value, unit?, label, best? }]
-const { items } = Astro.props;
+const { items, width = 'text' } = Astro.props;
 ---
-<div class="stats" style={`--n:${items.length}`}>
+<div class:list={['stats', `w-${width}`]} style={`--n:${items.length}`}>
   {items.map((s) => (
     <div class:list={['stat', { best: s.best }]}>
       <div class="value">{s.value}{s.unit && <span class="unit"> {s.unit}</span>}</div>

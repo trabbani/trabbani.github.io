@@ -11,8 +11,10 @@
   --serif: 'Newsreader Variable', 'Iowan Old Style', Georgia, serif;
   --sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
   --mono: 'IBM Plex Mono', ui-monospace, Menlo, monospace;
-  --wrap: 72rem;
-  --text: 40rem;
+  --wrap: 100rem;   /* site frame, about 1600 px */
+  --text: 42.5rem;  /* reading column, about 680 px */
+  /* three widths, the Ghost / Distill pattern: text, wide (about 1100 px), full (the frame) */
+  --cols: [full-start] minmax(0, 16rem) [wide-start] minmax(0, 13rem) [text-start] min(var(--text), 100%) [text-end] minmax(0, 13rem) [wide-end] minmax(0, 16rem) [full-end];
 }
 
 * { box-sizing: border-box; }
@@ -56,3 +58,9 @@ a:hover { color: var(--ink); }
   .wrap { padding: 0 1.15rem; }
   .site-nav a { margin-left: 1.1rem; }
 }
+
+/* The width grid. Any child of .flow sits in the text column unless it has .w-wide or .w-full. */
+.flow { display: grid; grid-template-columns: var(--cols); }
+.flow > * { grid-column: text; min-width: 0; }
+.flow > .w-wide { grid-column: wide; }
+.flow > .w-full { grid-column: full; }

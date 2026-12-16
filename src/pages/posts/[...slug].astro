@@ -16,7 +16,7 @@ const partLabel = d.part === 0 ? 'Pilot' : d.part ? `Film ${String(d.part).padSt
 const image = d.poster ? new URL(d.poster, Astro.site).href : d.youtube ? `https://i.ytimg.com/vi/${d.youtube}/hqdefault.jpg` : undefined;
 ---
 <Base title={d.title} description={d.summary} image={image}>
-  <article class="post">
+  <article class="post flow">
     <header class="post-head">
       {d.series && <div class="kicker"><span class="hot">{d.series}</span>{partLabel && <> &nbsp;/&nbsp; {partLabel}</>}</div>}
       <h1>{d.title}</h1>
@@ -29,36 +29,38 @@ const image = d.poster ? new URL(d.poster, Astro.site).href : d.youtube ? `https
     </header>
 
     {d.youtube && (
-      <div class="hero"><Video id={d.youtube} poster={d.poster} title={d.title} caption={`Watch the ${partLabel?.toLowerCase() ?? 'film'}`} length={len} /></div>
+      <div class="hero w-full"><Video id={d.youtube} poster={d.poster} title={d.title} caption={`Watch the ${partLabel?.toLowerCase() ?? 'film'}`} length={len} /></div>
     )}
 
-    <div class="body-grid">
-      {toc.length > 1 && (
-        <nav class="toc" aria-label="Contents">
-          <div class="kicker">Contents</div>
-          <ol>{toc.map((h, i) => <li><a href={`#${h.slug}`}><span>{String(i + 1).padStart(2, '0')}</span>{h.text}</a></li>)}</ol>
-        </nav>
-      )}
-      <div class="prose"><Content /></div>
-    </div>
+    {toc.length > 1 && (
+      <nav class="toc" aria-label="Contents">
+        <div class="kicker">Contents</div>
+        <ol>{toc.map((h, i) => <li><a href={`#${h.slug}`}><span>{String(i + 1).padStart(2, '0')}</span>{h.text}</a></li>)}</ol>
+      </nav>
+    )}
+    <div class="prose flow"><Content /></div>
   </article>
 </Base>
 <style>
-  .post-head { max-width: 52rem; padding: 4rem 0 2.2rem; }
-  h1 { font: 400 clamp(2.8rem, 6.4vw, 5.2rem)/0.98 var(--serif); letter-spacing: -.035em; margin: 1.1rem 0 0; }
+  /* the article is a width grid (global .flow): title in a wide-ish band, film full, text narrow, figures wide */
+  .post-head { grid-column: text-start / wide-end; padding: 4rem 0 2.4rem; }
+  h1 { font: 400 clamp(2.8rem, 6.4vw, 5.6rem)/0.98 var(--serif); letter-spacing: -.035em; margin: 1.1rem 0 0; }
   .dek { font: italic 1.5rem/1.35 var(--serif); color: var(--ink-2); margin: 1.2rem 0 0; max-width: 40rem; }
   .meta { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1.4rem; margin-top: 1.6rem;
     font: .88rem var(--sans); color: var(--ink-2); }
-  .meta > span:not(.chip) + span::before { content: none; }
   .hero { margin: 0 0 3.6rem; }
 
-  .body-grid { display: grid; grid-template-columns: 13rem minmax(0, var(--text)); gap: 3.5rem; justify-content: start; }
-  .toc { position: sticky; top: 2rem; align-self: start; padding-top: .35rem; }
+  /* the body: the prose spans the whole frame (its own grid, same columns); the contents list sits in the left margin,
+     outside the wide column, so wide figures never run under it */
+  .toc { grid-column: full-start / wide-start; grid-row: 4; position: sticky; top: 2rem; align-self: start;
+    padding: .35rem 1.5rem 0 0; }
+  .prose { grid-column: full; grid-row: 4; }
   .toc ol { list-style: none; margin: 1rem 0 0; padding: 0; border-left: 1px solid var(--line); }
   .toc li a { display: flex; gap: .7rem; padding: .35rem 0 .35rem .9rem; font: .86rem/1.35 var(--sans);
     color: var(--ink-2); text-decoration: none; margin-left: -1px; border-left: 2px solid transparent; }
   .toc li a span { font: .74rem var(--mono); color: var(--accent); padding-top: .1rem; }
   .toc li a:hover { color: var(--ink); border-left-color: var(--accent); }
+  @media (max-width: 1360px) { .toc { display: none; } }
 
   .prose { counter-reset: sec; }
   .prose > :global(p:first-child) { font-size: 1.32rem; line-height: 1.5; color: var(--ink); margin-top: 0; }
@@ -72,9 +74,5 @@ const image = d.poster ? new URL(d.poster, Astro.site).href : d.youtube ? `https
     font: italic 1.6rem/1.35 var(--serif); color: var(--ink); }
   .prose :global(blockquote p) { margin: 0; color: var(--ink); }
 
-  @media (max-width: 960px) {
-    .body-grid { grid-template-columns: minmax(0, 1fr); gap: 0; }
-    .toc { display: none; }
-    .post-head { padding-top: 2.6rem; }
-  }
+  @media (max-width: 960px) { .post-head { padding-top: 2.6rem; } }
 </style>

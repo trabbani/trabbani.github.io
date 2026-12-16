@@ -1,7 +1,7 @@
 ---
-const { label = 'The takeaway' } = Astro.props;
+const { label = 'The takeaway', width = 'text' } = Astro.props;
 ---
-<aside class="takeaway"><div class="kicker hot">{label}</div><div class="body"><slot /></div></aside>
+<aside class:list={['takeaway', `w-${width}`]}><div class="kicker hot">{label}</div><div class="body"><slot /></div></aside>
 <style>
   .takeaway { margin: 2.4rem 0; padding: 1.5rem 1.8rem 1.6rem; background: var(--paper-2); border-radius: 6px;
     border-left: 3px solid var(--accent); }

@@ -1,9 +1,9 @@
 ---
 // A light YouTube embed: shows the poster and a play button, loads the player only on click.
-const { id, title, caption, length, poster: own } = Astro.props;
+const { id, title, caption, length, poster: own, width = 'full' } = Astro.props;
 const poster = own ?? `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
 ---
-<figure class="video">
+<figure class:list={['video', `w-${width}`]}>
   <button class="yt" data-id={id} aria-label={`Play: ${title}`}>
     <img src={poster} alt="" loading="lazy" />
     <span class="play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z" /></svg></span>
