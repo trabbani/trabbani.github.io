@@ -32,6 +32,7 @@ const path = Astro.url.pathname;
         <a class="brand" href="/"><span class="mark">✱</span>trabbani.dev</a>
         <nav class="site-nav">
           <a href="/" aria-current={path === '/' ? 'page' : undefined}>Notebook</a>
+          <a href="/topics/" aria-current={path.startsWith('/topics') ? 'page' : undefined}>Topics</a>
           <a href="/rss.xml">RSS ↗</a>
         </nav>
       </header>

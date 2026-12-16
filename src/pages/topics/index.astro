@@ -1,0 +1,20 @@
+---
+import Base from '../../layouts/Base.astro';
+import TopicCard from '../../components/TopicCard.astro';
+import { posts, liveTopics } from '../../lib/posts';
+const topics = liveTopics(await posts());
+---
+<Base title="Topics" description="The topics in the notebook.">
+  <section class="head">
+    <div class="kicker">The notebook</div>
+    <h1>Topics</h1>
+    <p>Each topic collects its films, notes and experiments. New topics appear here with their first entry.</p>
+  </section>
+  <div class="grid">{topics.map((t, i) => <TopicCard topic={t} index={i} />)}</div>
+</Base>
+<style>
+  .head { padding: 4rem 0 2.6rem; border-bottom: 1px solid var(--ink); margin-bottom: 2rem; }
+  h1 { font: 400 clamp(3rem, 7vw, 5.6rem)/0.95 var(--serif); letter-spacing: -.04em; margin: 1rem 0 0; }
+  p { font: italic 1.35rem var(--serif); color: var(--ink-2); max-width: 40rem; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 1.2rem; }
+</style>

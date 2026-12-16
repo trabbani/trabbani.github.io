@@ -12,6 +12,7 @@ date: 2026-12-16
 dek: One line under the title.
 summary: One or two lines for the home page and link previews.
 status: wip          # draft (hidden) | wip (shows "work in progress") | done
+topic: convex-optimization    # one of src/topics.ts; the topic's card and page appear with its first post
 series: Convex optimization   # posts with the same series later become one course site
 part: 0              # 0 = pilot, 1.. = film number
 youtube: VIDEO_ID    # the film, embedded at the top (click-to-load)
@@ -27,6 +28,11 @@ Components in `src/components/`: `Video`, `Stats` (number cards), `Highway` (tow
 
 Films go on YouTube (channel trabbani-dev, unlisted) and are embedded; large media stays in Dropbox. Nothing over a
 few MB belongs in this repo.
+
+## Topics
+Topics live in `src/topics.ts` (name, tagline, tint, ink). Each has a line drawing in `src/components/Emblem.astro`
+(causal diagram, agent loop, two normal curves, a bowl). A topic shows on the home page and at `/topics/<slug>/` only
+once a post names it. To add one: an entry in topics.ts and a drawing in Emblem.astro.
 
 ## A fully custom page
 Anything under `public/` is served as-is. A hand-designed page at `public/courses/convex/index.html` is served at `https://trabbani.dev/courses/convex/`.

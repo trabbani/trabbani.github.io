@@ -2,6 +2,7 @@
 import Base from '../../layouts/Base.astro';
 import Video from '../../components/Video.astro';
 import { getCollection, render } from 'astro:content';
+import { topicBySlug } from '../../topics';
 export async function getStaticPaths() {
   const posts = await getCollection('posts', (p) => p.data.status !== 'draft');
   return posts.map((post) => ({ params: { slug: post.id }, props: { post } }));
@@ -9,6 +10,7 @@ export async function getStaticPaths() {
 const { post } = Astro.props;
 const { Content, headings } = await render(post);
 const d = post.data;
+const topic = topicBySlug(d.topic);
 const toc = headings.filter((h) => h.depth === 2);
 const date = d.date.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' });
 const len = d.minutes ? `${Math.floor(d.minutes)}:${String(Math.round((d.minutes % 1) * 60)).padStart(2, '0')}` : undefined;
@@ -18,7 +20,7 @@ const image = d.poster ? new URL(d.poster, Astro.site).href : d.youtube ? `https
 <Base title={d.title} description={d.summary} image={image}>
   <article class="post flow">
     <header class="post-head">
-      {d.series && <div class="kicker"><span class="hot">{d.series}</span>{partLabel && <> &nbsp;/&nbsp; {partLabel}</>}</div>}
+      <div class="kicker">{topic && <a class="hot" href={`/topics/${topic.slug}/`}>{topic.name}</a>}{topic && (d.series || partLabel) && <> &nbsp;/&nbsp; </>}{d.series && d.series !== topic?.name && <>{d.series} &nbsp;/&nbsp; </>}{partLabel}</div>
       <h1>{d.title}</h1>
       {d.dek && <p class="dek">{d.dek}</p>}
       <div class="meta">
@@ -49,6 +51,8 @@ const image = d.poster ? new URL(d.poster, Astro.site).href : d.youtube ? `https
   .meta { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1.4rem; margin-top: 1.6rem;
     font: .88rem var(--sans); color: var(--ink-2); }
   .hero { margin: 0 0 3.6rem; }
+  .kicker a.hot { text-decoration: none; }
+  .kicker a.hot:hover { text-decoration: underline; }
 
   /* the body: the prose spans the whole frame (its own grid, same columns); the contents list sits in the left margin,
      outside the wide column, so wide figures never run under it */

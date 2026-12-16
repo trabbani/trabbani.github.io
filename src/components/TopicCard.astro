@@ -1,0 +1,22 @@
+---
+import Emblem from './Emblem.astro';
+const { topic, index } = Astro.props;
+---
+<a class="tcard" href={`/topics/${topic.slug}/`} style={`--tint:${topic.tint};--ink-t:${topic.ink}`}>
+  <span class="no">{String(index + 1).padStart(2, '0')}</span>
+  <div class="art"><Emblem topic={topic.slug} ink={topic.ink} /></div>
+  <div class="name">{topic.name}</div>
+  <div class="foot"><span>{String(topic.count).padStart(2, '0')} {topic.count === 1 ? 'entry' : 'entries'}{topic.films ? ` · ${topic.films} ${topic.films === 1 ? 'film' : 'films'}` : ''}</span><span class="go">↗</span></div>
+</a>
+<style>
+  .tcard { display: flex; flex-direction: column; gap: .6rem; padding: 1.1rem 1.2rem 1rem; border-radius: 6px;
+    background: var(--tint); color: var(--ink); text-decoration: none; border: 1px solid rgba(0,0,0,.04);
+    transition: transform .2s ease, box-shadow .2s ease; min-height: 17rem; }
+  .tcard:hover { transform: translateY(-2px); box-shadow: 0 14px 30px -20px rgba(60,40,20,.5); color: var(--ink); }
+  .no { font: italic 1.5rem var(--serif); color: var(--ink-t); }
+  .art { width: 72%; max-width: 12rem; margin: .2rem auto .4rem; }
+  .name { font: 400 1.65rem/1.08 var(--serif); letter-spacing: -.02em; margin-top: auto; }
+  .foot { display: flex; justify-content: space-between; font: 500 .7rem var(--mono); letter-spacing: .14em;
+    text-transform: uppercase; color: var(--ink-2); }
+  .go { color: var(--ink-t); font-size: .95rem; letter-spacing: 0; }
+</style>
