@@ -16,7 +16,7 @@ export const SERIES: Series[] = [
     name: 'The landing problem',
     topic: 'convex-optimization',
     question: 'What makes a search for a landing plan safe to trust?',
-    about: 'A rocket booster brakes with its engine to land, and a computer on board plans the landing. The plan should be the best one, so the search for it can\'t stop at a wrong answer. Part 1 draws one moment\'s push as an arrow, meets convex sets and the test for them, and lifts the real engine\'s ring of pushes one dimension up, into a cone.',
+    about: 'A rocket booster brakes with its engine to land, and a computer on board plans the landing. The plan should be the best one, so the search for it can\'t stop at a wrong answer. Part 1 draws one moment\'s push as an arrow, meets convex sets and the test for them, and lifts the toy engine\'s ring of pushes one dimension up, into a cone.',
     status: 'ongoing',
   },
 ];

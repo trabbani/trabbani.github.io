@@ -1,6 +1,6 @@
 ---
 // Interactive: the landing film's lift, one dimension up. Gamma is the height; at height gamma the allowed arrows fill a
-// disc of radius gamma; stacked, the discs make a cone, cut by two slices (45 % and full). The wall between the slices is
+// disc of radius gamma; stacked, the discs make a cone, cut by two slices (45 % and full). The wall between the slices is
 // the real pushes; its shadow is the ring; the solid's shadow is the filled disc. The five searches are the film's own
 // (data.PATH_LIFT). Drag the picture, or use the slider, to turn it.
 import { DATA } from '../lib/landing';
@@ -17,7 +17,7 @@ const { width = 'wide' } = Astro.props;
     </div>
   </div>
   <div class="cols">
-    <svg viewBox="0 0 640 560" role="img" aria-label="The cone of the lift, its two slices, its wall and the five searches">
+    <svg viewBox="-80 0 800 560" role="img" aria-label="The cone of the lift, its two slices, its wall and the five searches">
       <g class="layer floor"></g><g class="layer back"></g><g class="layer mid"></g><g class="layer front"></g><g class="layer top"></g>
     </svg>
     <div class="side">
@@ -36,7 +36,7 @@ const { width = 'wide' } = Astro.props;
     const ns = 'http://www.w3.org/2000/svg', svg = q<SVGSVGElement>('svg');
     const gIn = q<HTMLInputElement>('.gamma'), az = q<HTMLInputElement>('.az');
     const on: Record<string, boolean> = { disc: true, wall: false, shadow: false };
-    let runU = -1, raf = 0;
+    let runU = -1, raf = 0, last = 'disc';
     const EL = (24 * Math.PI) / 180, S = 230, CX = 320, CY = 430;
     // world: x = sideways, y = up (both in the floor = the push plane), z = gamma (the height)
     const proj = (x: number, y: number, z: number) => { const f = (+az.value * Math.PI) / 180;
@@ -70,12 +70,12 @@ const { width = 'wide' } = Astro.props;
         return { P, depth: (P[0].depth + P[1].depth + P[2].depth + P[3].depth) / 4 }; });
       quads.sort((a, b) => a.depth - b.depth);
       quads.forEach((qd) => el('path', { d: poly(qd.P), class: `wall ${on.wall ? 'lit' : ''} ${qd.depth > 0 ? 'fr' : 'bk'}` }, qd.depth > 0 ? L.front : L.back));
-      // the low slice (45 %) and the high slice (full)
+      // the low slice (45 %) and the high slice (full)
       el('path', { d: poly(ring(FLOOR, FLOOR)), class: 'slice' }, L.mid);
       el('path', { d: poly(ring(1, 1)), class: 'slice top' }, L.top);
-      const s1 = proj(-1, 0, 1), s0 = proj(-FLOOR, 0, FLOOR);
-      el('text', { x: s1.X - 10, y: s1.Y + 4, class: 'axt', 'text-anchor': 'end' }, L.top).textContent = 'γ = 100 %';
-      el('text', { x: s0.X - 10, y: s0.Y + 4, class: 'axt', 'text-anchor': 'end' }, L.top).textContent = 'γ = 45 %';
+      // the slices' labels sit just left of each slice's leftmost point, which stays put as the picture turns
+      el('text', { x: CX - S - 12, y: CY - S * Math.cos(EL) + 4, class: 'axt', 'text-anchor': 'end' }, L.top).textContent = 'γ = 100 %';
+      el('text', { x: CX - S * FLOOR - 12, y: CY - S * FLOOR * Math.cos(EL) + 16, class: 'axt', 'text-anchor': 'end' }, L.top).textContent = 'γ = 45 %';
       // the gamma axis
       const o = proj(0, 0, 0), t = proj(0, 0, 1.18);
       el('line', { x1: o.X, y1: o.Y, x2: t.X, y2: t.Y, class: 'gax' }, L.mid);
@@ -91,13 +91,19 @@ const { width = 'wide' } = Astro.props;
         const s = proj(path[0][0], path[0][1], path[0][2]); el('text', { x: s.X, y: s.Y - 9, 'text-anchor': 'middle', class: 'lk', fill: START_INK[k] }, L.top).textContent = k;
       });
       const v = q<HTMLElement>('.ix-verdict');
+      // the text follows the last thing the reader did
+      const layer = on[last] ? last : on.shadow ? 'shadow' : on.wall ? 'wall' : on.disc ? 'disc' : 'none';
       if (runU >= 1) { v.className = 'ix-verdict yes'; v.innerHTML = '<b>Five starts, one answer again.</b> And the answer sits on the wall: the arrow is exactly as long as gamma. It\'s a push the engine can really make.'; }
-      else if (on.shadow) { v.className = 'ix-verdict'; v.innerHTML = 'Look straight down at the wall from above, and you see our ring (orange). The whole solid\'s shadow is the filled disc (pale). A shadow of a convex set is always convex.'; }
-      else if (on.wall) { v.className = 'ix-verdict'; v.innerHTML = 'The wall, between the two slices: the pushes our toy engine can really make. For those, the arrow is exactly as long as gamma.'; }
+      else if (runU >= 0) { v.className = 'ix-verdict'; v.innerHTML = 'The five searches are running.'; }
+      else if (layer === 'none') { v.className = 'ix-verdict'; v.innerHTML = 'Stack the discs at every height γ, each one wider than the one below, and they make a cone, standing on its point.'; }
+      else if (layer === 'shadow') { v.className = 'ix-verdict'; v.innerHTML = 'Look straight down at the wall from above, and you see our ring (orange). The whole solid\'s shadow is the filled disc (pale). A shadow of a convex set is always convex.'; }
+      else if (layer === 'wall') { v.className = 'ix-verdict'; v.innerHTML = 'The wall, between the two slices: the pushes our toy engine can really make. For those, the arrow is exactly as long as gamma.'; }
       else { v.className = 'ix-verdict'; v.innerHTML = `At height γ = ${g.toFixed(2)}, the allowed arrows fill a disc whose radius is ${g.toFixed(2)}. Stack those discs, and they make a cone, standing on its point.`; }
     };
-    fig.querySelectorAll<HTMLButtonElement>('.tg').forEach((b) => b.addEventListener('click', () => { const k = b.dataset.t!; on[k] = !on[k]; b.classList.toggle('on', on[k]); draw(); }));
-    gIn.addEventListener('input', () => { on.disc = true; fig.querySelector('[data-t="disc"]')!.classList.add('on'); draw(); });
+    // changing a layer or gamma clears the five searches (turning the picture keeps them)
+    const clear = () => { cancelAnimationFrame(raf); runU = -1; q('.say').textContent = 'Press "Run the five starts".'; };
+    fig.querySelectorAll<HTMLButtonElement>('.tg').forEach((b) => b.addEventListener('click', () => { const k = b.dataset.t!; on[k] = !on[k]; b.classList.toggle('on', on[k]); last = k; clear(); draw(); }));
+    gIn.addEventListener('input', () => { on.disc = true; last = 'disc'; fig.querySelector('[data-t="disc"]')!.classList.add('on'); clear(); draw(); });
     az.addEventListener('input', draw);
     // drag to turn
     let drag: { x: number; a: number } | null = null;
@@ -106,7 +112,7 @@ const { width = 'wide' } = Astro.props;
     svg.addEventListener('pointerup', () => (drag = null));
     q('.run').addEventListener('click', () => {
       cancelAnimationFrame(raf); q('.say').textContent = 'Same five starts, each with gamma set to its arrow\'s length…';
-      const done = () => { runU = 1; draw(); q('.say').textContent = 'All five stopped at the same place: gamma at 45 %, and the arrow just as long, tilted 57 degrees to the right. The cost is 24 points.'; };
+      const done = () => { runU = 1; draw(); q('.say').textContent = 'All five stopped at the same place: gamma at 45 %, and the arrow just as long, tilted 57 degrees to the right. The cost is 24 points.'; };
       if (matchMedia('(prefers-reduced-motion: reduce)').matches) return done();
       const t0 = performance.now();
       const tick = (now: number) => { const u = Math.min(1, (now - t0) / 2600); runU = 1 - (1 - u) ** 2; draw(); if (u < 1) raf = requestAnimationFrame(tick); else done(); };
@@ -140,7 +146,7 @@ const { width = 'wide' } = Astro.props;
   .cone :global(.lpath) { fill: none; stroke-width: 2.6; stroke-linejoin: round; }
   .cone :global(.lhead) { stroke: #fff; stroke-width: 1.6; }
   .cone :global(.lk) { font: 600 14px var(--sans); }
-  @media (max-width: 600px) { .cone :global(.axt) { font-size: 22px; } .cone :global(.lk) { font-size: 22px; } }
+  @media (max-width: 600px) { .cone :global(.axt) { font-size: 20px; } .cone :global(.lk) { font-size: 18px; } }
   .sl { display: grid; grid-template-columns: 2.6rem 1fr auto; gap: .7rem; align-items: center; font: italic 1.1rem var(--serif); color: var(--ink); margin-bottom: .6rem; }
   .sl.turn { font: .85rem var(--sans); color: var(--ink-2); font-style: normal; }
   .sl b { font: 500 .9rem var(--mono); min-width: 2.6rem; }

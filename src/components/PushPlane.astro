@@ -1,7 +1,7 @@
 ---
 // The landing film's push plane, drawn exactly from its numbers (src/lib/landing.ts, src/data/landing.json).
 // sets: [{ kind, tone }]  tone: 'ok' | 'bad' | 'push' | 'pale' | 'hole'
-// arrows: [{ T, color?, label? }]  points: [{ T, color?, label?, dx?, dy?, anchor? }]  segments: [{ a, b, color? }]
+// arrows: [{ T, color?, label? }]  points: [{ T, color?, label?, dx?, dy?, anchor?, at? }] (at: the label's place, with a leader line)  segments: [{ a, b, color? }]
 // full: a faint circle at full push. loops: the cost loops. star: the target push. paths: 'disc' | 'ring' (the five searches).
 import { plane, regionPath, pathOf, DATA, KEYS, START_INK, WANT } from '../lib/landing';
 const { sets = [], arrows = [], points = [], segments = [], full = false, loops = false, star = false, paths, caption, width = 'text', size = 460 } = Astro.props;
@@ -28,13 +28,13 @@ const uid = `pp${Math.abs(JSON.stringify(Astro.props).split('').reduce((h, c) =>
     {full && <path d={regionPath('disc', P)} fill="none" class="fullc" />}
     {sets.map((s: any) => <path d={regionPath(s.kind, P)} fill={tones[s.tone ?? 'push'][0]} stroke={tones[s.tone ?? 'push'][1]} stroke-width="2" fill-rule="evenodd" />)}
     {loops && <g clip-path={`url(#${uid}-disc)`}>{levels.map((l) => <path d={pathOf(DATA.loops[l], P) + ' Z'} class="loop" />)}</g>}
-    {loops && <text x={P.x(DATA.loops['150'][90][0]) + 4} y={P.y(DATA.loops['150'][90][1]) - 4} class="ax">150 points</text>}
+
     {paths && KEYS.map((k) => <path d={pathOf(DATA[paths][k], P)} fill="none" stroke={START_INK[k]} stroke-width="2.6" stroke-linejoin="round" opacity=".9" />)}
     {paths && DATA.starts.map((s: any) => <g><circle cx={P.x(s.push[0])} cy={P.y(s.push[1])} r="7" fill="#fff" stroke={START_INK[s.key]} stroke-width="2.4" /><text x={P.x(s.push[0])} y={P.y(s.push[1]) - 13} text-anchor="middle" class="key" fill={START_INK[s.key]}>{s.key}</text></g>)}
     {segments.map((g: any) => <line x1={P.x(g.a[0])} y1={P.y(g.a[1])} x2={P.x(g.b[0])} y2={P.y(g.b[1])} stroke={g.color ?? '#b07a12'} stroke-width="3" stroke-dasharray={g.dash ? '6 5' : undefined} />)}
     {arrows.map((a: any) => <g><line x1={P.C} y1={P.C} x2={P.x(a.T[0])} y2={P.y(a.T[1])} stroke={a.color ?? '#1f4fd6'} stroke-width="4" /><path d={head(a.T)} fill={a.color ?? '#1f4fd6'} />{a.label && <text x={P.x(a.T[0]) + (a.dx ?? 10)} y={P.y(a.T[1]) + (a.dy ?? -8)} text-anchor={a.anchor ?? 'start'} class="lab" fill={a.color ?? '#1f4fd6'}>{a.label}</text>}</g>)}
     {star && <g><path d={(() => { const c = [P.x(WANT[0]), P.y(WANT[1])]; const p: string[] = []; for (let i = 0; i < 10; i++) { const r = i % 2 ? 5 : 12, a = (Math.PI * i) / 5 - Math.PI / 2; p.push(`${(c[0] + r * Math.cos(a)).toFixed(1)} ${(c[1] + r * Math.sin(a)).toFixed(1)}`); } return `M ${p.join(' L ')} Z`; })()} fill="#e0a100" stroke="#8a6200" stroke-width="1.2" /><text x={P.x(WANT[0]) + 16} y={P.y(WANT[1]) - 10} class="lab" fill="#8a6200">the target push</text></g>}
-    {points.map((p: any) => <g><circle cx={P.x(p.T[0])} cy={P.y(p.T[1])} r={p.r ?? 6.5} fill={p.fill ?? p.color ?? '#0f1216'} stroke={p.color ?? '#0f1216'} stroke-width="2" />{p.label && <text x={P.x(p.T[0]) + (p.dx ?? 11)} y={P.y(p.T[1]) + (p.dy ?? -9)} text-anchor={p.anchor ?? 'start'} class="lab" fill={p.color ?? '#0f1216'}>{p.label}</text>}</g>)}
+    {points.map((p: any) => <g>{p.at && <line x1={P.x(p.T[0])} y1={P.y(p.T[1])} x2={P.x(p.at[0])} y2={P.y(p.at[1]) + (p.at[1] > p.T[1] ? 7 : -24)} class="leader" stroke={p.color ?? '#0f1216'} />}<circle cx={P.x(p.T[0])} cy={P.y(p.T[1])} r={p.r ?? 6.5} fill={p.fill ?? p.color ?? '#0f1216'} stroke={p.color ?? '#0f1216'} stroke-width="2" />{p.label && <text x={p.at ? P.x(p.at[0]) : P.x(p.T[0]) + (p.dx ?? 11)} y={p.at ? P.y(p.at[1]) : P.y(p.T[1]) + (p.dy ?? -9)} text-anchor={p.at ? 'middle' : (p.anchor ?? 'start')} class="lab" fill={p.color ?? '#0f1216'}>{p.label}</text>}</g>)}
   </svg>
   {caption && <figcaption>{caption}</figcaption>}
 </figure>
@@ -47,5 +47,8 @@ const uid = `pp${Math.abs(JSON.stringify(Astro.props).split('').reduce((h, c) =>
   .loop { fill: none; stroke: #8a6200; stroke-width: 1.4; opacity: .55; }
   .lab { font: italic 21px var(--serif); }
   .key { font: 600 17px var(--sans); }
+  .leader { stroke-width: 1.2; opacity: .6; }
   figcaption { font: italic .92rem var(--serif); color: var(--muted); margin-top: .4rem; }
+  /* phones: the figure is drawn at about 0.6 scale, so its labels grow to stay readable */
+  @media (max-width: 600px) { .ax { font-size: 24px; } .lab { font-size: 27px; } .key { font-size: 24px; } }
 </style>

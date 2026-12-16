@@ -54,17 +54,17 @@ const starPath = (() => { const c = [P.x(WANT[0]), P.y(WANT[1])]; const p: strin
     const report = () => {
       const E = ENDS[set];
       if (pick !== 'all') { const e = E[pick];
-        return `Start ${pick} stopped at a push of ${Math.round(e.length * 100)} %, tilted ${side(e.tilt)}. The cost is ${Math.round(e.cost)} points.`; }
-      if (set === 'disc') return 'All five stopped at the same push: 38 % of full, tilted 52 degrees right of straight up. The cost is 23 points.';
-      return 'Three stopped at a push of 45 %, tilted 57 degrees to the right. The cost is 24 points. Two stopped at 45 %, tilted 40 degrees to the left. The cost is 94 points. From both places, no small step is cheaper.';
+        return `Start ${pick} stopped at a push of ${Math.round(e.length * 100)} %, tilted ${side(e.tilt)}. The cost is ${Math.round(e.cost)} points.`; }
+      if (set === 'disc') return 'All five stopped at the same push: 38 % of full, tilted 52 degrees right of straight up. The cost is 23 points.';
+      return 'Three stopped at a push of 45 %, tilted 57 degrees to the right. The cost is 24 points. Two stopped at 45 %, tilted 40 degrees to the left. The cost is 94 points. From both places, no small step is cheaper.';
     };
     const verdict = () => {
       const v = q<HTMLElement>('.ix-verdict');
-      if (set === 'disc') { v.className = 'ix-verdict yes'; v.innerHTML = pick === 'all' ? '<b>Five starts, one answer.</b> On a convex problem, wherever we start, the steps downhill end at the best answer.' : `<b>The bowl's lowest point.</b> Start ${pick} ends where all five end: 38 % of full, 52 degrees right, 23 points.`; return; }
+      if (set === 'disc') { v.className = 'ix-verdict yes'; v.innerHTML = pick === 'all' ? '<b>Five starts, one answer.</b> On a convex problem, wherever we start, the steps downhill end at the best answer.' : `<b>The bowl's lowest point.</b> Start ${pick} ends where all five end: 38 % of full, 52 degrees right, 23 points.`; return; }
       const left = pick === 'A' || pick === 'B';
       if (pick === 'all') { v.className = 'ix-verdict no'; v.innerHTML = '<b>Different starts, different answers.</b> And the answer on the left costs about four times as much.'; }
       else if (left) { v.className = 'ix-verdict no'; v.innerHTML = `<b>Stuck on the hole's left edge.</b> Start ${pick} slid down to the left edge of the hole. The cheaper answer is on the other side: 24 points against 94. The straight way there crosses the hole, so it isn't allowed.`; }
-      else { v.className = 'ix-verdict yes'; v.innerHTML = `<b>The cheaper answer.</b> Start ${pick} ends on the hole's right edge: 45 %, 57 degrees right, 24 points.`; }
+      else { v.className = 'ix-verdict yes'; v.innerHTML = `<b>The cheaper answer.</b> Start ${pick} ends on the hole's right edge: 45 %, 57 degrees right, 24 points.`; }
     };
     const show = (u: number) => {
       KEYS.forEach((k) => {
@@ -92,7 +92,7 @@ const starPath = (() => { const c = [P.x(WANT[0]), P.y(WANT[1])]; const p: strin
       const t0 = performance.now(), T = 2600;
       const tick = (now: number) => { const u = Math.min(1, (now - t0) / T); show(1 - (1 - u) ** 2);
         const k = keys()[0], path: number[][] = PATHS[set][k], h = path[Math.round((1 - (1 - u) ** 2) * (path.length - 1))];
-        q('.say').textContent = `${keys().length > 1 ? 'searching…' : `${k}: push ${Math.round(len(h) * 100)} %, tilt ${Math.round(tilt(h))}°`}`;
+        q('.say').textContent = `${keys().length > 1 ? 'searching…' : `${k}: push ${Math.round(len(h) * 100)} %, tilt ${Math.abs(Math.round(tilt(h)))}° ${tilt(h) >= 0 ? 'right' : 'left'}`}`;
         if (u < 1) raf = requestAnimationFrame(tick); else finish(); };
       raf = requestAnimationFrame(tick);
     };
@@ -109,7 +109,7 @@ const starPath = (() => { const c = [P.x(WANT[0]), P.y(WANT[1])]; const p: strin
   .st i { display: inline-block; width: .6rem; height: .6rem; border-radius: 50%; background: var(--c); margin-right: .35rem; vertical-align: -.02rem; box-shadow: 0 0 0 1px rgba(0,0,0,.25); }
   .stage { position: relative; container-type: inline-size; border-radius: 6px; overflow: hidden; background: var(--night); }
   .stage img { display: block; width: 100%; aspect-ratio: 1672 / 941; object-fit: cover; }
-  /* the painted screen of laptopco: 8.7 % from the left, 4.8 % from the top, 82.5 % wide, 84 % tall */
+  /* the painted screen of laptopco: 8.7 % from the left, 4.8 % from the top, 82.5 % wide, 84 % tall */
   .screen { position: absolute; left: 8.7%; top: 4.8%; width: 82.5%; height: 84%; display: flex; flex-direction: column; justify-content: center;
     gap: 1.2cqw; padding: 2cqw 2.6cqw; color: #dfe6f3; font: 400 1.5cqw/1.45 var(--mono); }
   .split { display: grid; grid-template-columns: 37cqw 1fr; gap: 2.4cqw; align-items: center; }

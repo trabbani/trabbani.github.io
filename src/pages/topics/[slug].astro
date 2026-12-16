@@ -61,7 +61,7 @@ const partLabel = (p: any) => { const s = seriesBySlug(p.data.series); return s 
         <a href={`/posts/${p.id}/`}>
           <span class="n">{String(i + 2).padStart(2, '0')}</span>
           <div class="mini">{thumb(p) ? <img src={thumb(p)} alt="" /> : <Emblem topic={topic.slug} ink={topic.ink} />}</div>
-          <div><h3>{p.data.title}</h3>{p.data.summary && <p>{p.data.summary}</p>}<div class="kicker meta">{fmt(p.data.date)}</div></div>
+          <div><h3>{p.data.title}</h3>{p.data.summary && <p>{p.data.summary}</p>}<div class="kicker meta">{fmt(p.data.date)}{partLabel(p) && <> / {partLabel(p)}</>}{p.data.minutes && <> / {Math.round(p.data.minutes)} min film</>}{p.data.status === 'wip' && <> / Work in progress</>}</div></div>
           <span class="arrow">→</span>
         </a>
       </li>

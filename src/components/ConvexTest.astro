@@ -21,8 +21,8 @@ const shapes = Object.fromEntries(kinds.filter((k: string) => k !== 'pair').map(
       {Object.entries(shapes).map(([k, d]) => <path class="set" data-k={k} d={d as string} fill-rule="evenodd" style="display:none" />)}
       <path class="seg ok" /><path class="seg bad" />
       <g class="blend"><line x1="300" y1="300" class="barrow" /><circle r="7" class="bdot" /></g>
-      <g class="pt px" tabindex="0" role="slider" aria-label="point x"><circle r="20" class="hit" /><circle r="9" class="dot" /><text y="-16" text-anchor="middle">x</text></g>
-      <g class="pt py" tabindex="0" role="slider" aria-label="point y"><circle r="20" class="hit" /><circle r="9" class="dot" /><text y="-16" text-anchor="middle">y</text></g>
+      <g class="pt px" tabindex="0" role="slider" aria-label="point x (arrow keys move it)"><circle r="20" class="hit" /><circle r="9" class="dot" /><text y="-16" text-anchor="middle">x</text></g>
+      <g class="pt py" tabindex="0" role="slider" aria-label="point y (arrow keys move it)"><circle r="20" class="hit" /><circle r="9" class="dot" /><text y="-16" text-anchor="middle">y</text></g>
     </svg>
     <div class="side">
       <p class="hint">Drag the two gold points. Every pair you can pick must pass.</p>
@@ -47,7 +47,7 @@ const shapes = Object.fromEntries(kinds.filter((k: string) => k !== 'pair').map(
     const theta = q<HTMLInputElement>('.theta');
     const setOf = (k: string) => (k === 'pair' ? 'ring' : k);
     const f2 = (v: number) => (Math.abs(v) < 0.005 ? '0.00' : v.toFixed(2));
-    const pct = (v: number) => `${Math.round(v * 100)} %`;
+    const pct = (v: number) => `${Math.round(v * 100)} %`;
     const draw = () => {
       const test = inside[setOf(kind)];
       fig.querySelectorAll<SVGPathElement>('.set').forEach((p) => (p.style.display = p.dataset.k === setOf(kind) ? '' : 'none'));
@@ -67,7 +67,8 @@ const shapes = Object.fromEntries(kinds.filter((k: string) => k !== 'pair').map(
       q('.blend').classList.toggle('out', !test(B));
       q('.tv').textContent = th.toFixed(2);
       [['.px', X], ['.py', Y]].forEach(([s, T]) => { const g = q<SVGGElement>(s as string), t = T as number[];
-        g.setAttribute('transform', `translate(${P.x(t[0])} ${P.y(t[1])})`); g.classList.toggle('out', !test(t)); });
+        g.setAttribute('transform', `translate(${P.x(t[0])} ${P.y(t[1])})`); g.classList.toggle('out', !test(t));
+        g.setAttribute('aria-valuetext', `${s === '.px' ? 'x' : 'y'}: sideways ${f2(t[0])}, up ${f2(t[1])}, ${test(t) ? 'in the set' : 'not in the set'}`); });
       q('.eq').innerHTML = `θ x + (1 − θ) y = ${th.toFixed(2)}·(${f2(X[0])}, ${f2(X[1])}) + ${(1 - th).toFixed(2)}·(${f2(Y[0])}, ${f2(Y[1])}) = (${f2(B[0])}, ${f2(B[1])})` +
         (setOf(kind) === 'ring' || setOf(kind) === 'disc' ? `, length ${pct(len(B))}` : '');
       const v = q<HTMLElement>('.ix-verdict');
@@ -76,7 +77,7 @@ const shapes = Object.fromEntries(kinds.filter((k: string) => k !== 'pair').map(
       else {
         v.className = 'ix-verdict no';
         v.innerHTML = kind === 'pair'
-          ? `<b>Fails.</b> Two pushes at 45 %, one tilted 60 degrees left and one 60 degrees right. Halfway between their tips is a push straight up, only half the lowest setting: it's in the hole.`
+          ? `<b>Fails.</b> Two pushes at 45 %, one tilted 60 degrees left and one 60 degrees right. Halfway between their tips is a push straight up, only half the lowest setting: it's in the hole.`
           : `<b>Fails.</b> The line between them leaves the set. One bad pair is enough to fail.`;
       }
     };
@@ -90,7 +91,7 @@ const shapes = Object.fromEntries(kinds.filter((k: string) => k !== 'pair').map(
       g.addEventListener('pointerup', () => g.classList.remove('drag'));
       g.addEventListener('keydown', (e) => { const T = s === '.px' ? X : Y, d = 0.02;
         const m: Record<string, number[]> = { ArrowLeft: [-d, 0], ArrowRight: [d, 0], ArrowUp: [0, d], ArrowDown: [0, -d] };
-        if (m[e.key]) { e.preventDefault(); T[0] += m[e.key][0]; T[1] += m[e.key][1]; draw(); } });
+        if (m[e.key]) { e.preventDefault(); T[0] = Math.max(-1.15, Math.min(1.15, T[0] + m[e.key][0])); T[1] = Math.max(-1.15, Math.min(1.15, T[1] + m[e.key][1])); draw(); } });
     });
     fig.querySelectorAll<HTMLButtonElement>('.kind').forEach((b) => b.addEventListener('click', () => {
       kind = b.dataset.k!; X = [...PAIRS[kind][0]]; Y = [...PAIRS[kind][1]]; theta.value = '0.5';
@@ -120,6 +121,8 @@ const shapes = Object.fromEntries(kinds.filter((k: string) => k !== 'pair').map(
   .pt:focus-visible .dot { stroke: #0f1216; }
   .pt.out .dot { fill: #c2410c; }
   .pt text { font: italic 600 22px var(--serif); fill: #8a6200; }
+  /* phones: the picture is drawn at about 0.6 scale, so its labels grow to stay readable */
+  @media (max-width: 600px) { .ax { font-size: 24px; } .pt text { font-size: 30px; } }
   .hint { margin: 0 0 .8rem; font: .92rem/1.45 var(--sans); color: var(--ink-2); }
   .th { display: grid; grid-template-columns: auto 1fr auto; gap: .7rem; align-items: center; font: italic 1.1rem var(--serif); color: var(--ink); }
   .th b { font: 500 .9rem var(--mono); min-width: 2.6rem; }
