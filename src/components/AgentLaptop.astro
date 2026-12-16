@@ -78,7 +78,7 @@ const bowl = Array.from({ length: 101 }, (_, m) => `${m ? 'L' : 'M'} ${x(m).toFi
         const best = Math.min(...ok.map(f)), bests = ok.filter((k) => f(k) === best).sort((a, b) => Math.abs(a - end) - Math.abs(b - end));
         const v = q<HTMLElement>('.ix-verdict');
         if (f(end) === best) { v.className = 'ix-verdict yes';
-          v.innerHTML = zoning.checked ? `<b>The best allowed spot.</b> Mile ${end} ties with mile ${bests.find((k) => k !== end)} at ${best} miles. From here the agent happened to have a clear path.` : `<b>The bottom of the bowl.</b> Wherever it starts, the agent ends at mile 20 with 120 miles: the cost is a bowl, and the land has no gaps.`; }
+          v.innerHTML = zoning.checked ? `<b>The best allowed spot.</b> Mile ${end} ties with mile ${bests.find((k) => k !== end)} at ${best} miles. From here the agent happened to have a clear path.` : `<b>The bottom of the bowl.</b> Wherever it starts, the agent ends at the bottom of the bowl: mile 20, with 120 miles.`; }
         else { v.className = 'ix-verdict no';
           v.innerHTML = `<b>Stuck.</b> Mile ${bests[0]} is allowed too, and costs only ${best}: ${f(end) - best} miles a day better. To get there, the agent would have to step through a zone.`; }
       };

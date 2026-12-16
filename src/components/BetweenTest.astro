@@ -1,13 +1,13 @@
 ---
 // Interactive: the test for convex land. Pick two allowed spots; is every spot between them allowed too?
-const { towns = [0, 10, 20, 30, 100], zone = 3, stretch = [15, 60], a = 23, b = 33, width = 'wide' } = Astro.props;
+const { towns = [0, 10, 20, 30, 100], zone = 3, stretch = [15, 60], a = 23, b = 33, modes = true, width = 'wide' } = Astro.props;
 const W = 680, L = 30, R = 650, Y = 100;
 const x = (m: number) => L + (m / 100) * (R - L);
 ---
 <figure class:list={['ix', 'between', `w-${width}`]} data-towns={JSON.stringify(towns)} data-zone={zone} data-stretch={JSON.stringify(stretch)}>
   <div class="ix-head">
     <span class="kicker"><span class="int-n">Interactive</span> · the "between" test</span>
-    <div class="ix-row"><button class="ix-btn mode on" data-m="zoning">Zoning: {zone} miles around each town</button><button class="ix-btn mode" data-m="stretch">One stretch: mile {stretch[0]} to {stretch[1]}</button></div>
+    {modes && <div class="ix-row"><button class="ix-btn mode on" data-m="zoning">Zoning: {zone} miles around each town</button><button class="ix-btn mode" data-m="stretch">One stretch: mile {stretch[0]} to {stretch[1]}</button></div>}
   </div>
   <div class="ix-scroll">
     <svg viewBox={`0 0 ${W} 150`} role="img" aria-label="Allowed land and the spots between two allowed spots">

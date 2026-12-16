@@ -17,7 +17,6 @@ import Bowl from '../../components/Bowl.astro';
 import Takeaway from '../../components/Takeaway.astro';
 import TryWarehouse from '../../components/TryWarehouse.astro';
 import VoteStep from '../../components/VoteStep.astro';
-import ChordTest from '../../components/ChordTest.astro';
 import AgentLaptop from '../../components/AgentLaptop.astro';
 import BetweenTest from '../../components/BetweenTest.astro';
 import Definition from '../../components/Definition.astro';
@@ -33,7 +32,7 @@ Amazon has to decide where each new warehouse goes. A warehouse stays put for ma
 
 Let's start small: one straight highway, and five towns along it, at miles 0, 10, 20, 30 and 100. Every day, one truck drives from the warehouse to each town. We add up the miles from the warehouse to each of the five towns. Round trips would just double every number, so we count one way. Our goal is the spot with the smallest total.
 
-<Highway best={20} marks={[{ at: 50, label: 'halfway', tone: 'muted' }, { at: 32, label: 'the average', tone: 'muted', row: 1 }, { at: 20, label: 'the middle town', tone: 'accent' }]} caption="Five towns, drawn to scale. The far town at mile 100 is the one that makes the problem interesting." />
+<Highway best={20} marks={[{ at: 50, label: 'halfway', tone: 'muted' }, { at: 32, label: 'the average', tone: 'muted', row: 1 }, { at: 20, label: 'the middle town', tone: 'accent' }]} caption="Five towns, drawn to scale, and the three guesses." />
 
 ## Three guesses
 
@@ -51,7 +50,7 @@ Much better. But the middle town, at mile 20, beats both: 20, 10, 0, 10 and 80, 
 
 ## Why the middle town wins
 
-Stand at mile 32 and move one mile toward the far town, to mile 33. The far town gets one mile closer; the other four each get one mile farther. One mile saved, four added: the total goes up by three. Move west instead, to mile 31, and four towns get closer while only the far town gets farther. We save three miles.
+Stand at mile 32 and move one mile toward the far town, to mile 33. The far town gets one mile closer; the other four each get one mile farther. One mile saved, four miles added. That move makes things worse. Move west instead, to mile 31, and four towns get closer while only the far town gets farther. We save three miles.
 
 So here is the rule: **step toward the side with more towns.** Being far away gives a town no extra pull.
 
@@ -71,13 +70,7 @@ $$
 f(x) = |x - 0| + |x - 10| + |x - 20| + |x - 30| + |x - 100| \tag{1}
 $$
 
-and we want the $x$ that makes it as small as possible. The votes from the last section are the slope of (1): away from the towns, each town adds $+1$ or $-1$ to it,
-
-$$
-f'(x) = \#\{\text{towns west of } x\} - \#\{\text{towns east of } x\}. \tag{2}
-$$
-
-At mile 32 that is $4 - 1 = 3$: each mile east costs three. Between mile 20 and mile 30 it is $3 - 2 = 1$. Just west of mile 20 it is $2 - 3 = -1$, so the total goes back up whichever way you leave.
+and we want the $x$ that makes it as small as possible.
 
 ## The bowl
 
@@ -85,29 +78,21 @@ Now work out the total for every spot on the highway and draw it. Along the bott
 
 <Bowl points={[{ at: 20, best: true, label: 'mile 20: 120, the bottom', dx: 0, dy: 26, anchor: 'middle' }, { at: 32, label: 'mile 32: 136', dx: 12, dy: 22 }, { at: 50, label: 'mile 50: 190', dx: 12, dy: 22 }]} caption="Total miles from each spot. Steep where four towns sit on one side, gentle where the votes are close." />
 
-Where four towns are on one side, the curve is steep, with slope four minus one. Where the votes are close, it's gentle. The curve goes down, then up, and never bends the other way. It is shaped like a bowl, with its bottom at mile 20.
+Where four towns are on one side, the curve is steep. Where the votes are close, it's gentle. The curve goes down, then up, and never bends the other way. It is shaped like a bowl, with its bottom at mile 20.
 
 In a bowl, a spot where no small step in either direction goes down can only be the bottom. So if a search stops where no step helps, it has found the best spot. A cost shaped like a bowl has a name.
 
 <Definition term="Convex function">
 
-A cost $f$ is **convex** when the straight line between any two points on its curve never runs below the curve: for any spots $x, y$ and any $0 \le \theta \le 1$,
-
-$$
-f(\theta x + (1 - \theta) y) \le \theta f(x) + (1 - \theta) f(y).
-$$
+A cost shaped like a bowl, going down, then up, and never bending the other way, is called **convex**.
 
 </Definition>
-
-That inequality is a test you can run. Pick two spots, draw the straight line between their totals (the chord), and look for any place where the curve pokes above it. On our bowl you will never find one. Then switch on a second warehouse, already built at mile 60, with every town driving to whichever warehouse is closer.
-
-<ChordTest />
 
 ## Handing it to an agent
 
 Five towns we can check by hand. Real problems have thousands, so an engineer hands the stepping to an AI agent, with one instruction: *start anywhere, step one mile at a time, only if it lowers the total, and stop when no step helps.*
 
-<AgentLaptop start={90} />
+<AgentLaptop start={90} starts={[0, 90]} />
 
 Starting at mile 90 it walks west and stops at mile 20, with 120 miles. Starting at mile 0 it walks east and stops at mile 20 again. Every town sits on a whole mile, so one-mile steps are enough here. Wherever it starts, the agent ends at the bottom of the bowl.
 
@@ -117,19 +102,19 @@ But real land comes with rules. Say no warehouse may stand within three miles of
 
 <Highway zone={3} walk={{ from: 90, to: 33 }} marks={[{ at: 90, label: 'start', tone: 'muted' }, { at: 33, label: 'agent stops', sub: '139 mi', tone: 'ink', row: 1 }, { at: 23, label: 'allowed', sub: '123 mi', tone: 'accent' }]} caption="Hatched: within three miles of a town, off limits. The agent walks west from mile 90 and stops at mile 33." />
 
-It walks west and stops at mile 33, next to the zone around the town at 30, with **139** miles. Can't it do better? Mile 23 is allowed too, and its total is only **123**. But to get there, the agent would have to step through the zone around mile 30. So it stopped, sixteen miles a day worse. Start it at mile 15 instead and it reaches mile 17, which also costs 123: with gaps in the land, where you start decides where you end.
+It walks west and stops at mile 33, next to the zone around the town at 30, with **139** miles. Can't it do better? Mile 23 is allowed too, and its total is only **123**. But to get there, the agent would have to step through the zone around mile 30. So it stopped, sixteen miles a day worse.
 
 The cost is still the same bowl. So why did the search fail? Because of where we may build. Here's a second test.
 
 <Definition term="Convex set">
 
-A set of allowed spots $C$ is **convex** when every spot between two allowed spots is allowed too: if $x, y \in C$ and $0 \le \theta \le 1$, then $\theta x + (1 - \theta) y \in C$.
+When every spot between two allowed spots is allowed, the land passes the test. Such land is called **convex** too.
 
 </Definition>
 
-Pick two spots we may build on, mile 23 and mile 33. Is every spot between them allowed? No: the zone around mile 30 sits in between. Try other pairs, then compare land that is one unbroken stretch.
+Pick two spots we may build on, mile 23 and mile 33. Is every spot between them allowed? No: the zone around mile 30 sits in between. Try other pairs of allowed spots on the same land.
 
-<BetweenTest />
+<BetweenTest modes={false} />
 
 ## Two tests
 
@@ -137,12 +122,12 @@ So there are two tests. The cost must be a bowl, and the allowed land must be co
 
 <Takeaway>When the cost is a bowl and the allowed land is convex, a spot where no small step helps is the best spot.</Takeaway>
 
-Our land failed the second test, and the agent got stuck. Nothing was wrong with the agent, and nothing was wrong with the cost.
+Our land failed the second test, and the agent got stuck.
 
 ## What comes next
 
 <Plate src="/art/warehouse/region.jpg" alt="A wide valley at dusk with towns, roads and several lit warehouses" caption="The real version: a map, thousands of towns, many warehouses at once." />
 
-Amazon's real version isn't one highway. It's a map, with thousands of towns and many warehouses at once. Each town is served by its closest warehouse. Move one warehouse, and some towns switch to another. Then even the cost stops being one bowl: that is what the chord test caught in Interactive 3, with a second warehouse at mile 60.
+Amazon's real version isn't one highway. It's a map, with thousands of towns and many warehouses at once. Each town is served by its closest warehouse. Move one warehouse, and some towns switch to another. Then even the cost stops being one bowl.
 
 So which costs are bowls? Which kinds of allowed land are convex? And when a problem fails a test, what can we still promise? Those are the questions of convex optimization, and the next parts of this series take them up.

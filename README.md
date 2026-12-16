@@ -42,3 +42,10 @@ Anything under `public/` is served as-is. A hand-designed page at `public/course
 
 ## Domain
 `trabbani.dev` is registered in Google Cloud Domains (personal account, project `hindcast`, auto-renews each July). DNS is the Cloud DNS zone in that project: apex A/AAAA records to GitHub Pages, `www` CNAME to `trabbani.github.io`.
+
+## Rule: a film's post contains only what is in that film
+
+A post that carries a film (`youtube:` in its front matter) says only what that film says: its story, its numbers,
+its examples, its definitions in its words, its pictures. Interactives may let the reader move the film's own
+picture (drag the warehouse, step it, run the agent from the film's starts) but must not add a new example, a new
+cost, a new formula or a new claim, even from another film of the same course. (Owner, 2026-12-16.)
