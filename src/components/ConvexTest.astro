@@ -1,0 +1,127 @@
+---
+// Interactive: the landing film's convex-set test on its own sets. Pick two allowed points (drag them), draw the straight
+// line between them, and slide theta along it: the blend theta x + (1 - theta) y. Every set and every starting pair is
+// the film's (prod-sx/films/cs1/test.py, rules.py, ring.py).
+import { plane, regionPath } from '../lib/landing';
+const { kinds = ['disc', 'slab', 'half', 'wedge', 'slice', 'ring', 'crescent', 'blobs'], start = 'disc', title = 'the convex-set test', width = 'wide' } = Astro.props;
+const names: Record<string, string> = { disc: 'Disc', slab: 'Slab', half: 'Half-plane', wedge: 'Wedge', slice: 'Disc and wedge', ring: 'Ring', crescent: 'Crescent', blobs: 'Two blobs', pair: 'Ring: the 60° pair' };
+const P = plane();
+const shapes = Object.fromEntries(kinds.filter((k: string) => k !== 'pair').map((k: string) => [k, regionPath(k, P)]));
+---
+<figure class:list={['ix', 'ctest', `w-${width}`]} data-start={start}>
+  <div class="ix-head">
+    <span class="kicker"><span class="int-n">Interactive</span> · {title}</span>
+    <div class="ix-row">{kinds.map((k: string) => <button class:list={['ix-btn', 'kind', { on: k === start }]} data-k={k}>{names[k]}</button>)}</div>
+  </div>
+  <div class="cols">
+    <svg viewBox="0 0 600 600" role="img" aria-label="Two points in a set of pushes and the straight line between them">
+      <line x1="30" x2="570" y1="300" y2="300" class="axisl" /><line y1="30" y2="570" x1="300" x2="300" class="axisl" />
+      <text x="566" y="292" text-anchor="end" class="ax">sideways →</text><text x="308" y="42" class="ax">up</text>
+      <path class="full" d={regionPath('disc', P)} />
+      {Object.entries(shapes).map(([k, d]) => <path class="set" data-k={k} d={d as string} fill-rule="evenodd" style="display:none" />)}
+      <path class="seg ok" /><path class="seg bad" />
+      <g class="blend"><line x1="300" y1="300" class="barrow" /><circle r="7" class="bdot" /></g>
+      <g class="pt px" tabindex="0" role="slider" aria-label="point x"><circle r="20" class="hit" /><circle r="9" class="dot" /><text y="-16" text-anchor="middle">x</text></g>
+      <g class="pt py" tabindex="0" role="slider" aria-label="point y"><circle r="20" class="hit" /><circle r="9" class="dot" /><text y="-16" text-anchor="middle">y</text></g>
+    </svg>
+    <div class="side">
+      <p class="hint">Drag the two gold points. Every pair you can pick must pass.</p>
+      <label class="th">θ <input class="theta" type="range" min="0" max="1" step="0.01" value="0.5" /> <b class="tv">0.50</b></label>
+      <div class="ix-out"><span class="eq"></span></div>
+      <div class="ix-verdict"></div>
+    </div>
+  </div>
+</figure>
+<script>
+  import { inside, plane, len, polar, FLOOR } from '../lib/landing';
+  // The film's starting pairs for each set (test.py's pairs; the 60 degree pair from part 6; the wedge and slice pairs from rules.py).
+  const PAIRS: Record<string, number[][]> = {
+    disc: [[-0.5, 0.3], [0.4, -0.5]], slab: [[-0.22, 0.85], [0.2, -0.78]], half: [[-0.87, 0.31], [0.77, 0.82]],
+    ring: [[-0.7, 0.1], [0.7, -0.1]], crescent: [[0.02, 0.75], [0.52, -0.55]], blobs: [[-0.5, 0.18], [0.51, -0.13]],
+    wedge: [[-0.86, 0.59], [0.63, 0.78]], slice: [[-0.62, 0.55], [0.36, 0.79]], pair: [polar(-60, FLOOR), polar(60, FLOOR)],
+  };
+  document.querySelectorAll<HTMLElement>('figure.ctest').forEach((fig) => {
+    const P = plane(), svg = fig.querySelector('svg')!;
+    let kind = fig.dataset.start!, X = [...PAIRS[kind][0]], Y = [...PAIRS[kind][1]];
+    const q = <T extends Element>(s: string) => fig.querySelector<T>(s)!;
+    const theta = q<HTMLInputElement>('.theta');
+    const setOf = (k: string) => (k === 'pair' ? 'ring' : k);
+    const f2 = (v: number) => (Math.abs(v) < 0.005 ? '0.00' : v.toFixed(2));
+    const pct = (v: number) => `${Math.round(v * 100)} %`;
+    const draw = () => {
+      const test = inside[setOf(kind)];
+      fig.querySelectorAll<SVGPathElement>('.set').forEach((p) => (p.style.display = p.dataset.k === setOf(kind) ? '' : 'none'));
+      // the line, split into allowed and not-allowed pieces (fine sampling)
+      const N = 400; let ok = '', bad = '', prev: boolean | null = null, allIn = true;
+      for (let i = 0; i <= N; i++) {
+        const t = i / N, B = [t * X[0] + (1 - t) * Y[0], t * X[1] + (1 - t) * Y[1]], inn = test(B), pt = P.pt(B);
+        if (!inn) allIn = false;
+        if (inn) { ok += (prev === true ? ' L ' : ' M ') + pt; if (prev === false) bad += ' L ' + pt; }
+        else { bad += (prev === false ? ' L ' : ' M ') + pt; if (prev === true) ok += ' L ' + pt; }
+        prev = inn;
+      }
+      q('.seg.ok').setAttribute('d', ok); q('.seg.bad').setAttribute('d', bad);
+      const th = +theta.value, B = [th * X[0] + (1 - th) * Y[0], th * X[1] + (1 - th) * Y[1]];
+      q('.barrow').setAttribute('x2', String(P.x(B[0]))); q('.barrow').setAttribute('y2', String(P.y(B[1])));
+      q('.bdot').setAttribute('cx', String(P.x(B[0]))); q('.bdot').setAttribute('cy', String(P.y(B[1])));
+      q('.blend').classList.toggle('out', !test(B));
+      q('.tv').textContent = th.toFixed(2);
+      [['.px', X], ['.py', Y]].forEach(([s, T]) => { const g = q<SVGGElement>(s as string), t = T as number[];
+        g.setAttribute('transform', `translate(${P.x(t[0])} ${P.y(t[1])})`); g.classList.toggle('out', !test(t)); });
+      q('.eq').innerHTML = `θ x + (1 − θ) y = ${th.toFixed(2)}·(${f2(X[0])}, ${f2(X[1])}) + ${(1 - th).toFixed(2)}·(${f2(Y[0])}, ${f2(Y[1])}) = (${f2(B[0])}, ${f2(B[1])})` +
+        (setOf(kind) === 'ring' || setOf(kind) === 'disc' ? `, length ${pct(len(B))}` : '');
+      const v = q<HTMLElement>('.ix-verdict');
+      if (!test(X) || !test(Y)) { v.className = 'ix-verdict'; v.innerHTML = `${!test(X) ? 'x' : 'y'} isn't in the set. Pick two allowed points.`; return; }
+      if (allIn) { v.className = 'ix-verdict yes'; v.innerHTML = '<b>This pair passes.</b> Every point on the line between them is in the set too.'; }
+      else {
+        v.className = 'ix-verdict no';
+        v.innerHTML = kind === 'pair'
+          ? `<b>Fails.</b> Two pushes at 45 %, one tilted 60 degrees left and one 60 degrees right. Halfway between their tips is a push straight up, only half the lowest setting: it's in the hole.`
+          : `<b>Fails.</b> The line between them leaves the set. One bad pair is enough to fail.`;
+      }
+    };
+    // dragging
+    const toPlane = (e: PointerEvent) => { const r = svg.getBoundingClientRect(), s = 600 / r.width;
+      return [((e.clientX - r.left) * s - P.C) / P.R, (P.C - (e.clientY - r.top) * s) / P.R].map((v) => Math.max(-1.15, Math.min(1.15, v))); };
+    (['.px', '.py'] as const).forEach((s) => {
+      const g = q<SVGGElement>(s);
+      g.addEventListener('pointerdown', (e) => { e.preventDefault(); g.setPointerCapture(e.pointerId); g.classList.add('drag'); });
+      g.addEventListener('pointermove', (e) => { if (!g.hasPointerCapture(e.pointerId)) return; const T = toPlane(e); if (s === '.px') X = T; else Y = T; draw(); });
+      g.addEventListener('pointerup', () => g.classList.remove('drag'));
+      g.addEventListener('keydown', (e) => { const T = s === '.px' ? X : Y, d = 0.02;
+        const m: Record<string, number[]> = { ArrowLeft: [-d, 0], ArrowRight: [d, 0], ArrowUp: [0, d], ArrowDown: [0, -d] };
+        if (m[e.key]) { e.preventDefault(); T[0] += m[e.key][0]; T[1] += m[e.key][1]; draw(); } });
+    });
+    fig.querySelectorAll<HTMLButtonElement>('.kind').forEach((b) => b.addEventListener('click', () => {
+      kind = b.dataset.k!; X = [...PAIRS[kind][0]]; Y = [...PAIRS[kind][1]]; theta.value = '0.5';
+      fig.querySelectorAll('.kind').forEach((o) => o.classList.toggle('on', o === b)); draw(); }));
+    theta.addEventListener('input', draw);
+    draw();
+  });
+</script>
+<style>
+  .cols { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 1.4rem; align-items: center; }
+  @media (max-width: 760px) { .cols { grid-template-columns: 1fr; } }
+  svg { width: 100%; height: auto; display: block; max-width: 520px; margin: 0 auto; touch-action: none; overflow: visible; }
+  .axisl { stroke: #cdd3dc; stroke-width: 1; }
+  .ax { font: 15px var(--mono); fill: var(--muted); }
+  .full { fill: none; stroke: #c3c9d3; stroke-width: 1.2; stroke-dasharray: 4 6; }
+  .set { fill: rgba(31,79,214,.13); stroke: #1f4fd6; stroke-width: 2; }
+  .seg { fill: none; stroke-width: 5; stroke-linecap: round; }
+  .seg.ok { stroke: #2f8a4f; }
+  .seg.bad { stroke: #c2410c; }
+  .barrow { stroke: #6b7480; stroke-width: 2.5; stroke-dasharray: 2 4; }
+  .bdot { fill: #fff; stroke: #0f1216; stroke-width: 2.5; }
+  .blend.out .bdot { stroke: #c2410c; fill: #fdebe1; }
+  .pt { cursor: grab; outline: none; }
+  .pt.drag { cursor: grabbing; }
+  .pt .hit { fill: transparent; }
+  .pt .dot { fill: #e0a100; stroke: #fff; stroke-width: 2.5; }
+  .pt:focus-visible .dot { stroke: #0f1216; }
+  .pt.out .dot { fill: #c2410c; }
+  .pt text { font: italic 600 22px var(--serif); fill: #8a6200; }
+  .hint { margin: 0 0 .8rem; font: .92rem/1.45 var(--sans); color: var(--ink-2); }
+  .th { display: grid; grid-template-columns: auto 1fr auto; gap: .7rem; align-items: center; font: italic 1.1rem var(--serif); color: var(--ink); }
+  .th b { font: 500 .9rem var(--mono); min-width: 2.6rem; }
+  .eq { font: .82rem/1.5 var(--mono) !important; word-break: break-word; }
+</style>

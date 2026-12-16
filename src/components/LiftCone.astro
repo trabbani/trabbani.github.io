@@ -1,0 +1,149 @@
+---
+// Interactive: the landing film's lift, one dimension up. Gamma is the height; at height gamma the allowed arrows fill a
+// disc of radius gamma; stacked, the discs make a cone, cut by two slices (45 % and full). The wall between the slices is
+// the real pushes; its shadow is the ring; the solid's shadow is the filled disc. The five searches are the film's own
+// (data.PATH_LIFT). Drag the picture, or use the slider, to turn it.
+import { DATA } from '../lib/landing';
+const { width = 'wide' } = Astro.props;
+---
+<figure class:list={['ix', 'cone', `w-${width}`]} data-lift={JSON.stringify(DATA.lift)} data-starts={JSON.stringify(DATA.starts)}>
+  <div class="ix-head">
+    <span class="kicker"><span class="int-n">Interactive</span> · one dimension up</span>
+    <div class="ix-row">
+      <button class="ix-btn tg on" data-t="disc">A disc at height γ</button>
+      <button class="ix-btn tg" data-t="wall">The wall</button>
+      <button class="ix-btn tg" data-t="shadow">Look from above</button>
+      <button class="ix-btn go run">Run the five starts</button>
+    </div>
+  </div>
+  <div class="cols">
+    <svg viewBox="0 0 640 560" role="img" aria-label="The cone of the lift, its two slices, its wall and the five searches">
+      <g class="layer floor"></g><g class="layer back"></g><g class="layer mid"></g><g class="layer front"></g><g class="layer top"></g>
+    </svg>
+    <div class="side">
+      <label class="sl">γ <input class="gamma" type="range" min="0.45" max="1" step="0.01" value="0.7" /> <b class="gv">0.70</b></label>
+      <label class="sl turn">turn <input class="az" type="range" min="-180" max="180" step="1" value="-20" /></label>
+      <div class="log"><span class="who">AGENT</span> <span class="say">Press "Run the five starts".</span></div>
+      <div class="ix-verdict"></div>
+    </div>
+  </div>
+</figure>
+<script>
+  import { START_INK, FLOOR } from '../lib/landing';
+  document.querySelectorAll<HTMLElement>('figure.cone').forEach((fig) => {
+    const LIFT: Record<string, number[][]> = JSON.parse(fig.dataset.lift!), STARTS = JSON.parse(fig.dataset.starts!);
+    const q = <T extends Element>(s: string) => fig.querySelector<T>(s)!;
+    const ns = 'http://www.w3.org/2000/svg', svg = q<SVGSVGElement>('svg');
+    const gIn = q<HTMLInputElement>('.gamma'), az = q<HTMLInputElement>('.az');
+    const on: Record<string, boolean> = { disc: true, wall: false, shadow: false };
+    let runU = -1, raf = 0;
+    const EL = (24 * Math.PI) / 180, S = 230, CX = 320, CY = 430;
+    // world: x = sideways, y = up (both in the floor = the push plane), z = gamma (the height)
+    const proj = (x: number, y: number, z: number) => { const f = (+az.value * Math.PI) / 180;
+      const a = x * Math.cos(f) - y * Math.sin(f), b = x * Math.sin(f) + y * Math.cos(f);
+      return { X: CX + S * a, Y: CY - S * z * Math.cos(EL) + S * b * Math.sin(EL), depth: b }; };
+    const el = (tag: string, attrs: Record<string, string | number>, parent: Element) => { const e = document.createElementNS(ns, tag);
+      Object.entries(attrs).forEach(([k, v]) => e.setAttribute(k, String(v))); parent.appendChild(e); return e; };
+    const ring = (r: number, z: number, n = 96) => Array.from({ length: n + 1 }, (_, i) => { const t = (2 * Math.PI * i) / n; return proj(r * Math.sin(t), r * Math.cos(t), z); });
+    const poly = (pts: { X: number; Y: number }[]) => 'M ' + pts.map((p) => `${p.X.toFixed(1)} ${p.Y.toFixed(1)}`).join(' L ') + ' Z';
+    const line = (pts: { X: number; Y: number }[]) => 'M ' + pts.map((p) => `${p.X.toFixed(1)} ${p.Y.toFixed(1)}`).join(' L ');
+    const draw = () => {
+      const g = +gIn.value; q('.gv').textContent = g.toFixed(2);
+      const L = Object.fromEntries(['floor', 'back', 'mid', 'front', 'top'].map((k) => [k, q(`.${k}`)]));
+      Object.values(L).forEach((x) => (x.innerHTML = ''));
+      // the floor: the push plane, its axes and the full-push circle
+      el('path', { d: poly(ring(1, 0)), class: 'floorc' }, L.floor);
+      [[-1.15, 0, 1.15, 0], [0, -1.15, 0, 1.15]].forEach(([a, b, c, d]) => { const p = proj(a, b, 0), r = proj(c, d, 0); el('line', { x1: p.X, y1: p.Y, x2: r.X, y2: r.Y, class: 'axl' }, L.floor); });
+      const sx = proj(1.2, 0, 0); el('text', { x: sx.X, y: sx.Y + 4, class: 'axt' }, L.floor).textContent = 'sideways';
+      const ux = proj(0, 1.2, 0); el('text', { x: ux.X, y: ux.Y + 4, class: 'axt' }, L.floor).textContent = 'up';
+      if (on.shadow) {
+        el('path', { d: poly(ring(1, 0)), class: 'shadow-disc' }, L.floor);
+        el('path', { d: poly(ring(1, 0)) + ' ' + poly(ring(FLOOR, 0).reverse()), class: 'shadow-ring', 'fill-rule': 'evenodd' }, L.floor);
+      }
+      // the cone below the low slice, faded
+      const N = 48;
+      for (let i = 0; i < N; i += 4) { const t = (2 * Math.PI * i) / N, o = proj(0, 0, 0), r = proj(FLOOR * Math.sin(t), FLOOR * Math.cos(t), FLOOR);
+        el('line', { x1: o.X, y1: o.Y, x2: r.X, y2: r.Y, class: 'faded' }, L.back); }
+      // the wall between the slices, as quads, back to front
+      const quads = Array.from({ length: N }, (_, i) => { const t0 = (2 * Math.PI * i) / N, t1 = (2 * Math.PI * (i + 1)) / N;
+        const P = [proj(FLOOR * Math.sin(t0), FLOOR * Math.cos(t0), FLOOR), proj(Math.sin(t0), Math.cos(t0), 1), proj(Math.sin(t1), Math.cos(t1), 1), proj(FLOOR * Math.sin(t1), FLOOR * Math.cos(t1), FLOOR)];
+        return { P, depth: (P[0].depth + P[1].depth + P[2].depth + P[3].depth) / 4 }; });
+      quads.sort((a, b) => a.depth - b.depth);
+      quads.forEach((qd) => el('path', { d: poly(qd.P), class: `wall ${on.wall ? 'lit' : ''} ${qd.depth > 0 ? 'fr' : 'bk'}` }, qd.depth > 0 ? L.front : L.back));
+      // the low slice (45 %) and the high slice (full)
+      el('path', { d: poly(ring(FLOOR, FLOOR)), class: 'slice' }, L.mid);
+      el('path', { d: poly(ring(1, 1)), class: 'slice top' }, L.top);
+      const s1 = proj(-1, 0, 1), s0 = proj(-FLOOR, 0, FLOOR);
+      el('text', { x: s1.X - 10, y: s1.Y + 4, class: 'axt', 'text-anchor': 'end' }, L.top).textContent = 'γ = 100 %';
+      el('text', { x: s0.X - 10, y: s0.Y + 4, class: 'axt', 'text-anchor': 'end' }, L.top).textContent = 'γ = 45 %';
+      // the gamma axis
+      const o = proj(0, 0, 0), t = proj(0, 0, 1.18);
+      el('line', { x1: o.X, y1: o.Y, x2: t.X, y2: t.Y, class: 'gax' }, L.mid);
+      el('text', { x: t.X + 8, y: t.Y + 4, class: 'axt g' }, L.top).textContent = 'gamma';
+      // one disc at height gamma, radius gamma
+      if (on.disc) { el('path', { d: poly(ring(g, g)), class: 'gdisc' }, L.top);
+        const p = proj(0, 0, g), r = proj(g * Math.sin(0.9), g * Math.cos(0.9), g); el('line', { x1: p.X, y1: p.Y, x2: r.X, y2: r.Y, class: 'garrow' }, L.top); }
+      // the five searches
+      if (runU >= 0) Object.entries(LIFT).forEach(([k, path]) => {
+        const n = Math.max(1, Math.round(runU * (path.length - 1)) + 1), pts = path.slice(0, n).map((p) => proj(p[0], p[1], p[2]));
+        el('path', { d: line(pts), class: 'lpath', stroke: START_INK[k] }, L.top);
+        const h = pts[pts.length - 1]; el('circle', { cx: h.X, cy: h.Y, r: 5.5, fill: START_INK[k], class: 'lhead' }, L.top);
+        const s = proj(path[0][0], path[0][1], path[0][2]); el('text', { x: s.X, y: s.Y - 9, 'text-anchor': 'middle', class: 'lk', fill: START_INK[k] }, L.top).textContent = k;
+      });
+      const v = q<HTMLElement>('.ix-verdict');
+      if (runU >= 1) { v.className = 'ix-verdict yes'; v.innerHTML = '<b>Five starts, one answer again.</b> And the answer sits on the wall: the arrow is exactly as long as gamma. It\'s a push the engine can really make.'; }
+      else if (on.shadow) { v.className = 'ix-verdict'; v.innerHTML = 'Look straight down at the wall from above, and you see our ring (orange). The whole solid\'s shadow is the filled disc (pale). A shadow of a convex set is always convex.'; }
+      else if (on.wall) { v.className = 'ix-verdict'; v.innerHTML = 'The wall, between the two slices: the pushes our toy engine can really make. For those, the arrow is exactly as long as gamma.'; }
+      else { v.className = 'ix-verdict'; v.innerHTML = `At height γ = ${g.toFixed(2)}, the allowed arrows fill a disc whose radius is ${g.toFixed(2)}. Stack those discs, and they make a cone, standing on its point.`; }
+    };
+    fig.querySelectorAll<HTMLButtonElement>('.tg').forEach((b) => b.addEventListener('click', () => { const k = b.dataset.t!; on[k] = !on[k]; b.classList.toggle('on', on[k]); draw(); }));
+    gIn.addEventListener('input', () => { on.disc = true; fig.querySelector('[data-t="disc"]')!.classList.add('on'); draw(); });
+    az.addEventListener('input', draw);
+    // drag to turn
+    let drag: { x: number; a: number } | null = null;
+    svg.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, a: +az.value }; svg.setPointerCapture(e.pointerId); });
+    svg.addEventListener('pointermove', (e) => { if (!drag) return; let a = drag.a - (e.clientX - drag.x) * 0.5; a = ((a + 540) % 360) - 180; az.value = String(Math.round(a)); draw(); });
+    svg.addEventListener('pointerup', () => (drag = null));
+    q('.run').addEventListener('click', () => {
+      cancelAnimationFrame(raf); q('.say').textContent = 'Same five starts, each with gamma set to its arrow\'s length…';
+      const done = () => { runU = 1; draw(); q('.say').textContent = 'All five stopped at the same place: gamma at 45 %, and the arrow just as long, tilted 57 degrees to the right. The cost is 24 points.'; };
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) return done();
+      const t0 = performance.now();
+      const tick = (now: number) => { const u = Math.min(1, (now - t0) / 2600); runU = 1 - (1 - u) ** 2; draw(); if (u < 1) raf = requestAnimationFrame(tick); else done(); };
+      raf = requestAnimationFrame(tick);
+    });
+    void STARTS;
+    draw();
+  });
+</script>
+<style>
+  .cols { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 1.4rem; align-items: center; }
+  @media (max-width: 760px) { .cols { grid-template-columns: 1fr; } }
+  svg { width: 100%; height: auto; display: block; touch-action: pan-y; cursor: ew-resize; user-select: none; }
+  .cone :global(.floorc) { fill: rgba(15,18,22,.025); stroke: #c3c9d3; stroke-width: 1.2; stroke-dasharray: 4 6; }
+  .cone :global(.axl) { stroke: #cdd3dc; stroke-width: 1; }
+  .cone :global(.axt) { font: 13px var(--mono); fill: var(--muted); }
+  .cone :global(.axt.g) { fill: var(--ink); font-style: italic; }
+  .cone :global(.faded) { stroke: #c9cfd8; stroke-width: 1; stroke-dasharray: 3 4; }
+  .cone :global(.wall) { stroke: rgba(31,79,214,.25); stroke-width: .6; }
+  .cone :global(.wall.bk) { fill: rgba(31,79,214,.10); }
+  .cone :global(.wall.fr) { fill: rgba(31,79,214,.14); }
+  .cone :global(.wall.lit.bk) { fill: rgba(226,120,30,.28); stroke: rgba(216,112,28,.4); }
+  .cone :global(.wall.lit.fr) { fill: rgba(226,120,30,.32); stroke: rgba(216,112,28,.45); }
+  .cone :global(.slice) { fill: rgba(31,79,214,.06); stroke: #1f4fd6; stroke-width: 1.6; }
+  .cone :global(.slice.top) { fill: rgba(31,79,214,.04); }
+  .cone :global(.gax) { stroke: var(--ink); stroke-width: 1.4; }
+  .cone :global(.gdisc) { fill: rgba(224,161,0,.18); stroke: #b07a12; stroke-width: 2; }
+  .cone :global(.garrow) { stroke: #b07a12; stroke-width: 2.4; }
+  .cone :global(.shadow-disc) { fill: rgba(31,79,214,.08); stroke: none; }
+  .cone :global(.shadow-ring) { fill: rgba(226,120,30,.38); stroke: #d8701c; stroke-width: 1.4; }
+  .cone :global(.lpath) { fill: none; stroke-width: 2.6; stroke-linejoin: round; }
+  .cone :global(.lhead) { stroke: #fff; stroke-width: 1.6; }
+  .cone :global(.lk) { font: 600 14px var(--sans); }
+  @media (max-width: 600px) { .cone :global(.axt) { font-size: 22px; } .cone :global(.lk) { font-size: 22px; } }
+  .sl { display: grid; grid-template-columns: 2.6rem 1fr auto; gap: .7rem; align-items: center; font: italic 1.1rem var(--serif); color: var(--ink); margin-bottom: .6rem; }
+  .sl.turn { font: .85rem var(--sans); color: var(--ink-2); font-style: normal; }
+  .sl b { font: 500 .9rem var(--mono); min-width: 2.6rem; }
+  .log { font: .9rem/1.5 var(--mono); color: var(--ink-2); background: #0b1226; color: #e6ecf7; border-radius: 6px; padding: .7rem .8rem; min-height: 5.5em; margin-top: .4rem; }
+  .who { display: inline-block; font-weight: 600; font-size: .78em; letter-spacing: .1em; padding: .12em .5em; border-radius: 3px; background: #1f4fd6; color: #fff; margin-right: .4em; }
+</style>

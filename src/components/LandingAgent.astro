@@ -1,0 +1,135 @@
+---
+// Interactive: the engineer's AI agent on the painted laptop from the landing film. The film's five starts, on the disc
+// or on the ring; each search steps downhill, comes back to the nearest allowed point, and stops when a step moves less
+// than 1e-9 (projected gradient, step 0.01). The paths are the film's own (data.PATH_DISC, data.PATH_RING).
+import { plane, regionPath, DATA, KEYS, START_GLOW, WANT } from '../lib/landing';
+const { width = 'wide' } = Astro.props;
+const P = plane();
+const starPath = (() => { const c = [P.x(WANT[0]), P.y(WANT[1])]; const p: string[] = []; for (let i = 0; i < 10; i++) { const r = i % 2 ? 6 : 14, a = (Math.PI * i) / 5 - Math.PI / 2; p.push(`${(c[0] + r * Math.cos(a)).toFixed(1)} ${(c[1] + r * Math.sin(a)).toFixed(1)}`); } return `M ${p.join(' L ')} Z`; })();
+---
+<figure class:list={['ix', 'lagent', `w-${width}`]} data-paths={JSON.stringify({ disc: DATA.disc, ring: DATA.ring })} data-ends={JSON.stringify({ disc: DATA.discEnd, ring: DATA.ringEnd })}>
+  <div class="ix-head">
+    <span class="kicker"><span class="int-n">Interactive</span> · the agent, five starts</span>
+    <div class="ix-row">
+      <button class="ix-btn set on" data-s="disc">The disc</button><button class="ix-btn set" data-s="ring">The ring</button>
+      <span class="sep"></span>
+      <button class="ix-btn st on" data-k="all">All five</button>{KEYS.map((k) => <button class="ix-btn st" data-k={k} style={`--c:${START_GLOW[k]}`}><i></i>{k}</button>)}
+      <button class="ix-btn go run">Run the agent</button>
+    </div>
+  </div>
+  <div class="stage">
+    <img src="/art/which-pushes-can-a-landing-rocket-use/laptop.jpg" srcset="/art/which-pushes-can-a-landing-rocket-use/laptop-800.jpg 800w, /art/which-pushes-can-a-landing-rocket-use/laptop.jpg 1672w" sizes="(max-width: 900px) 100vw, 1100px" alt="The engineer's laptop, from the film" loading="lazy" />
+    <div class="screen">
+      <div class="you"><span class="who">YOU</span><span class="ask"></span></div>
+      <div class="split">
+        <svg viewBox="0 0 600 600" aria-hidden="true">
+          <line x1="40" x2="560" y1="300" y2="300" class="ax" /><line y1="40" y2="560" x1="300" x2="300" class="ax" />
+          <path class="disc" d={regionPath('disc', P)} />
+          <path class="ring" d={regionPath('ring', P)} fill-rule="evenodd" style="display:none" />
+          <path class="hole" d={regionPath('hole', P)} style="display:none" />
+          <path class="star" d={starPath} />
+          {KEYS.map((k) => <path class="trail" data-k={k} stroke={START_GLOW[k]} />)}
+          {KEYS.map((k) => <circle class="head" data-k={k} r="9" fill={START_GLOW[k]} />)}
+          {DATA.starts.map((s: any) => <text class="kl" data-k={s.key} x={P.x(s.push[0])} y={P.y(s.push[1]) - 16} text-anchor="middle" fill={START_GLOW[s.key]}>{s.key}</text>)}
+        </svg>
+        <div class="log"><span class="who agent-w">AGENT</span><span class="say"></span></div>
+      </div>
+    </div>
+  </div>
+  <div class="ix-verdict"></div>
+</figure>
+<script>
+  import { plane, len, tilt, KEYS } from '../lib/landing';
+  document.querySelectorAll<HTMLElement>('figure.lagent').forEach((fig) => {
+    const P = plane(), PATHS = JSON.parse(fig.dataset.paths!), ENDS = JSON.parse(fig.dataset.ends!);
+    const q = <T extends Element>(s: string) => fig.querySelector<T>(s)!;
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let set = 'disc', pick = 'all', raf = 0;
+    const keys = () => (pick === 'all' ? [...KEYS] : [pick]);
+    const side = (t: number) => `${Math.round(Math.abs(t))} degrees ${t >= 0 ? 'to the right' : 'to the left'}`;
+    const asks: Record<string, string> = {
+      disc: 'Start from these five pushes. Take small steps, each one allowed, each one cheaper. Tell me where each one stops.',
+      ring: 'Same five starts, same small steps. But now every step must stay in the ring.',
+    };
+    const report = () => {
+      const E = ENDS[set];
+      if (pick !== 'all') { const e = E[pick];
+        return `Start ${pick} stopped at a push of ${Math.round(e.length * 100)} %, tilted ${side(e.tilt)}. The cost is ${Math.round(e.cost)} points.`; }
+      if (set === 'disc') return 'All five stopped at the same push: 38 % of full, tilted 52 degrees right of straight up. The cost is 23 points.';
+      return 'Three stopped at a push of 45 %, tilted 57 degrees to the right. The cost is 24 points. Two stopped at 45 %, tilted 40 degrees to the left. The cost is 94 points. From both places, no small step is cheaper.';
+    };
+    const verdict = () => {
+      const v = q<HTMLElement>('.ix-verdict');
+      if (set === 'disc') { v.className = 'ix-verdict yes'; v.innerHTML = pick === 'all' ? '<b>Five starts, one answer.</b> On a convex problem, wherever we start, the steps downhill end at the best answer.' : `<b>The bowl's lowest point.</b> Start ${pick} ends where all five end: 38 % of full, 52 degrees right, 23 points.`; return; }
+      const left = pick === 'A' || pick === 'B';
+      if (pick === 'all') { v.className = 'ix-verdict no'; v.innerHTML = '<b>Different starts, different answers.</b> And the answer on the left costs about four times as much.'; }
+      else if (left) { v.className = 'ix-verdict no'; v.innerHTML = `<b>Stuck on the hole's left edge.</b> Start ${pick} slid down to the left edge of the hole. The cheaper answer is on the other side: 24 points against 94. The straight way there crosses the hole, so it isn't allowed.`; }
+      else { v.className = 'ix-verdict yes'; v.innerHTML = `<b>The cheaper answer.</b> Start ${pick} ends on the hole's right edge: 45 %, 57 degrees right, 24 points.`; }
+    };
+    const show = (u: number) => {
+      KEYS.forEach((k) => {
+        const on = keys().includes(k), path: number[][] = PATHS[set][k];
+        const n = Math.max(1, Math.round(u * (path.length - 1)) + 1), part = path.slice(0, n);
+        const tr = fig.querySelector<SVGPathElement>(`.trail[data-k="${k}"]`)!, hd = fig.querySelector<SVGCircleElement>(`.head[data-k="${k}"]`)!;
+        tr.style.display = hd.style.display = on ? '' : 'none';
+        fig.querySelector<SVGTextElement>(`.kl[data-k="${k}"]`)!.style.opacity = on ? '1' : '.25';
+        tr.setAttribute('d', part.map((p, i) => `${i ? 'L' : 'M'} ${P.pt(p)}`).join(' '));
+        const h = part[part.length - 1]; hd.setAttribute('cx', String(P.x(h[0]))); hd.setAttribute('cy', String(P.y(h[1])));
+      });
+    };
+    const reset = () => {
+      cancelAnimationFrame(raf);
+      q<SVGPathElement>('.disc').style.display = set === 'disc' ? '' : 'none';
+      q<SVGPathElement>('.ring').style.display = q<SVGPathElement>('.hole').style.display = set === 'ring' ? '' : 'none';
+      q('.ask').textContent = asks[set]; q('.say').textContent = '';
+      const v = q<HTMLElement>('.ix-verdict'); v.className = 'ix-verdict'; v.textContent = 'Press "Run the agent".';
+      show(0);
+    };
+    const run = () => {
+      reset();
+      const finish = () => { show(1); q('.say').textContent = report(); verdict(); };
+      if (reduce) return finish();
+      const t0 = performance.now(), T = 2600;
+      const tick = (now: number) => { const u = Math.min(1, (now - t0) / T); show(1 - (1 - u) ** 2);
+        const k = keys()[0], path: number[][] = PATHS[set][k], h = path[Math.round((1 - (1 - u) ** 2) * (path.length - 1))];
+        q('.say').textContent = `${keys().length > 1 ? 'searching…' : `${k}: push ${Math.round(len(h) * 100)} %, tilt ${Math.round(tilt(h))}°`}`;
+        if (u < 1) raf = requestAnimationFrame(tick); else finish(); };
+      raf = requestAnimationFrame(tick);
+    };
+    fig.querySelectorAll<HTMLButtonElement>('.set').forEach((b) => b.addEventListener('click', () => {
+      set = b.dataset.s!; fig.querySelectorAll('.set').forEach((o) => o.classList.toggle('on', o === b)); reset(); }));
+    fig.querySelectorAll<HTMLButtonElement>('.st').forEach((b) => b.addEventListener('click', () => {
+      pick = b.dataset.k!; fig.querySelectorAll('.st').forEach((o) => o.classList.toggle('on', o === b)); reset(); }));
+    q('.run').addEventListener('click', run);
+    reset();
+  });
+</script>
+<style>
+  .sep { width: .4rem; }
+  .st i { display: inline-block; width: .6rem; height: .6rem; border-radius: 50%; background: var(--c); margin-right: .35rem; vertical-align: -.02rem; box-shadow: 0 0 0 1px rgba(0,0,0,.25); }
+  .stage { position: relative; container-type: inline-size; border-radius: 6px; overflow: hidden; background: var(--night); }
+  .stage img { display: block; width: 100%; aspect-ratio: 1672 / 941; object-fit: cover; }
+  /* the painted screen of laptopco: 8.7 % from the left, 4.8 % from the top, 82.5 % wide, 84 % tall */
+  .screen { position: absolute; left: 8.7%; top: 4.8%; width: 82.5%; height: 84%; display: flex; flex-direction: column; justify-content: center;
+    gap: 1.2cqw; padding: 2cqw 2.6cqw; color: #dfe6f3; font: 400 1.5cqw/1.45 var(--mono); }
+  .split { display: grid; grid-template-columns: 37cqw 1fr; gap: 2.4cqw; align-items: center; }
+  .who { display: inline-block; font-weight: 600; font-size: .85em; letter-spacing: .1em; padding: .15em .55em; border-radius: 3px; margin-right: .8em; background: #26334f; color: #b9c8e6; }
+  .agent-w { background: #1f4fd6; color: #fff; }
+  .you { min-height: 3em; } .ask { color: #f2f5fa; }
+  .log { min-height: 6em; } .say { color: #fff; }
+  .screen svg { width: 100%; height: auto; display: block; }
+  .ax { stroke: #34405a; stroke-width: 1.5; }
+  .disc, .ring { fill: rgba(102,212,255,.12); stroke: #66d4ff; stroke-width: 2.5; }
+  .hole { fill: rgba(255,110,80,.16); stroke: #ff8a6a; stroke-width: 2; stroke-dasharray: 6 6; }
+  .star { fill: #ffd25a; stroke: #fff3c4; stroke-width: 1.2; }
+  .trail { fill: none; stroke-width: 4; stroke-linejoin: round; stroke-linecap: round; opacity: .95; }
+  .head { stroke: #fff; stroke-width: 2.5; }
+  .kl { font: 600 24px var(--sans); }
+  /* phones: the painted screen is too small to read, so the screen sits under the picture */
+  @container (max-width: 640px) {
+    .screen { position: static; width: auto; height: auto; padding: 1rem; gap: .8rem; font-size: .82rem; background: #0b1226; }
+    .split { grid-template-columns: 1fr; }
+    .screen svg { max-width: 340px; margin: 0 auto; }
+    .stage img { display: none; }
+  }
+</style>
