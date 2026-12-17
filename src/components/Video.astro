@@ -18,12 +18,26 @@ const poster = own ?? `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
       // count the play click in GoatCounter as an event, e.g. 'play: HZhOl7PJonU'
       (window as any).goatcounter?.count?.({ path: `play: ${b.dataset.id}`, title: b.getAttribute('aria-label') ?? '', event: true });
       const f = document.createElement('iframe');
-      f.src = `https://www.youtube.com/embed/${b.dataset.id}?autoplay=1&rel=0&cc_load_policy=0&iv_load_policy=3`;
+      // enablejsapi lets us tell the player to drop YouTube's own captions: the films carry their words on screen,
+      // so captions start OFF (owner 12-17); a viewer can still press CC.
+      f.src = `https://www.youtube.com/embed/${b.dataset.id}?autoplay=1&rel=0&cc_load_policy=0&iv_load_policy=3&enablejsapi=1&origin=${encodeURIComponent(location.origin)}`;
       f.title = b.getAttribute('aria-label') ?? 'video';
       f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
       f.allowFullscreen = true;
       f.referrerPolicy = 'strict-origin-when-cross-origin';
       b.replaceWith(f);
+      const send = (func: string, args: unknown[] = []) =>
+        f.contentWindow?.postMessage(JSON.stringify({ event: 'command', func, args }), 'https://www.youtube.com');
+      f.addEventListener('load', () => {
+        // the captions module loads once playback starts, so repeat for the first seconds; stop if the viewer clicks CC
+        let n = 0, userTouched = false;
+        f.addEventListener('mouseenter', () => { if (n > 6) userTouched = true; }, { once: true });
+        const t = setInterval(() => {
+          f.contentWindow?.postMessage(JSON.stringify({ event: 'listening' }), 'https://www.youtube.com');
+          if (!userTouched) { send('unloadModule', ['captions']); send('unloadModule', ['cc']); }
+          if (++n > 16) clearInterval(t);
+        }, 500);
+      });
     }, { once: true });
   });
 </script>
