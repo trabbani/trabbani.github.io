@@ -1,0 +1,98 @@
+---
+// Interactive (landing series, piece 3, s3.24-s3.29): the straight-line test. Pick any two pushes the engine can make
+// (drag them) and draw the straight line between them: every push on it must be one the engine can make too, for every
+// pair. The full disc passes; the ring fails, and its two stops show it: halfway between them is a push of only 30 % of
+// full, in the hole (data.STOPS_MID_PCT). One failing pair is enough to fail.
+import { plane, regionPath } from '../lib/landing';
+const { width = 'wide' } = Astro.props;
+const P = plane();
+---
+<figure class:list={['ix', 'sxline', `w-${width}`]}>
+  <div class="ix-head">
+    <span class="kicker"><span class="int-n">Interactive</span> · the straight-line test</span>
+    <div class="ix-row">
+      <button class="ix-btn set on" data-s="disc">The full disc</button>
+      <button class="ix-btn set" data-s="ring">The ring</button>
+      <button class="ix-btn stops">The ring's two stops</button>
+    </div>
+  </div>
+  <div class="cols">
+    <svg viewBox="0 0 600 600" role="img" aria-label="A set of pushes, two pushes in it, and the straight line between them">
+      <line x1="30" x2="570" y1={P.C} y2={P.C} class="axl" /><line y1="30" y2="570" x1={P.C} x2={P.C} class="axl" />
+      <path class="s-disc" d={regionPath('disc', P)} />
+      <path class="s-ring" d={regionPath('ring', P)} fill-rule="evenodd" />
+      <path class="s-hole" d={regionPath('hole', P)} />
+      <path class="ok" /><path class="bad" />
+      <circle class="half" r="8" /><text class="hl" text-anchor="middle"></text>
+      <g class="pt pa" tabindex="0" role="slider" aria-label="The first push: drag it, or use the arrow keys"><circle r="22" class="hit" /><circle r="9" class="dot" /></g>
+      <g class="pt pb" tabindex="0" role="slider" aria-label="The second push: drag it, or use the arrow keys"><circle r="22" class="hit" /><circle r="9" class="dot" /></g>
+      <text class="mark" text-anchor="middle"></text>
+    </svg>
+    <div class="side">
+      <p class="hint">Drag the two gold pushes. Each must stay a push the engine can make. To pass, every pair must pass.</p>
+      <div class="ix-verdict"></div>
+    </div>
+  </div>
+</figure>
+<script>
+  import { plane, len } from '../lib/landing';
+  import { FLOOR, LEFT, RIGHT } from '../lib/sx';
+  document.querySelectorAll<HTMLElement>('figure.sxline').forEach((fig) => {
+    const P = plane(), q = <T extends Element>(s: string) => fig.querySelector<T>(s)!, svg = q<SVGSVGElement>('svg');
+    let set = 'disc', A = [-0.55, 0.45], B = [0.6, -0.3], stops = false;
+    const fit = (T: number[]) => { const l = len(T); if (l > 1) return [T[0] / l, T[1] / l]; if (set === 'ring' && l < FLOOR) return l < 1e-6 ? [0, FLOOR] : [(T[0] / l) * FLOOR, (T[1] / l) * FLOOR]; return T; };
+    const seg = (a: number[], b: number[]) => `M ${P.pt(a)} L ${P.pt(b)}`;
+    const draw = () => {
+      q<SVGElement>('.s-disc').style.display = set === 'disc' ? '' : 'none';
+      q<SVGElement>('.s-ring').style.display = q<SVGElement>('.s-hole').style.display = set === 'ring' ? '' : 'none';
+      q('.pa').setAttribute('transform', `translate(${P.x(A[0])} ${P.y(A[1])})`); q('.pb').setAttribute('transform', `translate(${P.x(B[0])} ${P.y(B[1])})`);
+      // the part of the line inside the hole (ring only)
+      const N = 200; let ok = '', bad = '', inHole = false, prevBad: boolean | null = null;
+      for (let i = 0; i <= N; i++) { const t = i / N, T = [A[0] + t * (B[0] - A[0]), A[1] + t * (B[1] - A[1])], b = set === 'ring' && len(T) < FLOOR - 1e-9;
+        const cmd = prevBad === b ? 'L' : 'M'; if (b) { bad += `${cmd} ${P.pt(T)} `; inHole = true; } else ok += `${cmd} ${P.pt(T)} `; prevBad = b; }
+      q('.ok').setAttribute('d', ok); q('.bad').setAttribute('d', bad);
+      const M = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2];
+      q<SVGElement>('.half').style.display = q<SVGElement>('.hl').style.display = stops ? '' : 'none';
+      q('.half').setAttribute('cx', String(P.x(M[0]))); q('.half').setAttribute('cy', String(P.y(M[1])));
+      q('.hl').setAttribute('x', String(P.x(M[0]))); q('.hl').setAttribute('y', String(P.y(M[1]) + 34)); q('.hl').textContent = stops ? '30 %' : '';
+      const mk = q('.mark'); mk.setAttribute('x', '300'); mk.setAttribute('y', '590');
+      const v = q<HTMLElement>('.ix-verdict');
+      fig.querySelector('.stops')!.classList.toggle('on', stops);
+      if (set === 'disc') { v.className = 'ix-verdict yes'; v.innerHTML = '<b>The full disc passes:</b> tip to tail, the line between any two pushes in it stays inside. Allowed pushes that pass this test are called a <b>convex set</b>. The disc is convex.'; mk.textContent = 'convex'; mk.setAttribute('class', 'mark yes'); }
+      else if (stops) { v.className = 'ix-verdict no'; v.innerHTML = '<b>The ring fails, and its two stops show it.</b> They point far apart, so their halves partly cancel. Halfway between them is a push of only 30 % of full. That\'s in the hole. One failing pair is enough to fail. The ring is not convex.'; mk.textContent = 'not convex'; mk.setAttribute('class', 'mark no'); }
+      else if (inHole) { v.className = 'ix-verdict no'; v.innerHTML = '<b>This pair fails:</b> part of the line between them crosses the hole, pushes the engine can\'t make. One failing pair is enough to fail.'; mk.textContent = 'not convex'; mk.setAttribute('class', 'mark no'); }
+      else { v.className = 'ix-verdict'; v.innerHTML = 'This pair passes: the whole line stays on the ring. But to pass, every pair must pass. Try two pushes on opposite sides of the hole.'; mk.textContent = ''; }
+    };
+    const toT = (e: PointerEvent) => { const r = svg.getBoundingClientRect(); return fit([(((e.clientX - r.left) / r.width) * 600 - P.C) / P.R, (P.C - ((e.clientY - r.top) / r.height) * 600) / P.R]); };
+    let drag: 'A' | 'B' | null = null;
+    svg.addEventListener('pointerdown', (e) => { const T = toT(e); drag = Math.hypot(T[0] - A[0], T[1] - A[1]) < Math.hypot(T[0] - B[0], T[1] - B[1]) ? 'A' : 'B'; svg.setPointerCapture(e.pointerId); stops = false; if (drag === 'A') A = T; else B = T; draw(); });
+    svg.addEventListener('pointermove', (e) => { if (!drag) return; const T = toT(e); if (drag === 'A') A = T; else B = T; draw(); });
+    svg.addEventListener('pointerup', () => (drag = null));
+    (['pa', 'pb'] as const).forEach((c) => q(`.${c}`).addEventListener('keydown', (e: Event) => {
+      const k = (e as KeyboardEvent).key, d = 0.03, mv: Record<string, number[]> = { ArrowLeft: [-d, 0], ArrowRight: [d, 0], ArrowUp: [0, d], ArrowDown: [0, -d] };
+      if (!mv[k]) return; e.preventDefault(); stops = false; const cur = c === 'pa' ? A : B; const a = fit([cur[0] + mv[k][0], cur[1] + mv[k][1]]); if (c === 'pa') A = a; else B = a; draw();
+    }));
+    const setTo = (s: string) => { set = s; fig.querySelectorAll<HTMLElement>('.set').forEach((o) => o.classList.toggle('on', o.dataset.s === s)); A = fit(A); B = fit(B); };
+    fig.querySelectorAll<HTMLButtonElement>('.set').forEach((b) => b.addEventListener('click', () => { stops = false; setTo(b.dataset.s!); draw(); }));
+    q('.stops').addEventListener('click', () => { setTo('ring'); A = [...LEFT]; B = [...RIGHT]; stops = true; draw(); });
+    draw();
+  });
+</script>
+<style>
+  .cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.4rem; align-items: center; }
+  @media (max-width: 760px) { .cols { grid-template-columns: 1fr; } }
+  svg { width: 100%; max-width: 460px; margin: 0 auto; height: auto; display: block; touch-action: none; user-select: none; }
+  .axl { stroke: #cdd3dc; stroke-width: 1; }
+  .s-disc, .s-ring { fill: rgba(31,79,214,.08); stroke: #1f4fd6; stroke-width: 2; }
+  .s-hole { fill: rgba(194,65,12,.16); stroke: #c2410c; stroke-width: 2; }
+  .ok { fill: none; stroke: #2f8a4f; stroke-width: 4; }
+  .bad { fill: none; stroke: #c2410c; stroke-width: 5; }
+  .half { fill: #fff; stroke: #c2410c; stroke-width: 3; }
+  .hl { font: 600 22px var(--sans); fill: #c2410c; stroke: #fff; stroke-width: 5px; paint-order: stroke; }
+  .hit { fill: transparent; cursor: grab; }
+  .dot { fill: #e0a100; stroke: #8a6200; stroke-width: 2; }
+  .pt:focus { outline: none; } .pt:focus .dot { stroke: var(--accent); stroke-width: 4; }
+  .mark { font: italic 26px var(--serif); } .mark.yes { fill: #2f8a4f; } .mark.no { fill: #c2410c; }
+  .hint { font: .9rem/1.45 var(--sans); color: var(--ink-2); margin: 0 0 .7rem; }
+  @media (max-width: 600px) { .hl { font-size: 28px; } .mark { font-size: 32px; } }
+</style>

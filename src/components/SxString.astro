@@ -1,0 +1,107 @@
+---
+// Interactive (landing series, piece 2, s2.18-s2.25): the bill along the straight line between two pushes, seen from the
+// side, under a straight string drawn between its two ends. The film's example: one push misses the target sideways by
+// nothing, the other by 40 %, with the same up part (data.MISS_CHECK_T: 50 % and 10 % sideways, 25 % up). Their misses
+// cost 0 and 16, the string's midpoint is 8, and halfway the miss is 20 %, costing 4: short of the string by half the gap
+// (2) times itself. "Halve again" repeats the halving on smaller pieces of the line (s2.24). Numbers are shown only where
+// the film says them; the fuel and the whole bill are drawn with no numbers, as in the film.
+const { width = 'wide' } = Astro.props;
+---
+<figure class:list={['ix', 'sxstr', `w-${width}`]}>
+  <div class="ix-head">
+    <span class="kicker"><span class="int-n">Interactive</span> · under the string</span>
+    <div class="ix-row">
+      <button class="ix-btn part on" data-p="miss">The miss</button>
+      <button class="ix-btn part" data-p="fuel">The fuel</button>
+      <button class="ix-btn part" data-p="bill">The whole bill</button>
+    </div>
+  </div>
+  <svg viewBox="0 0 790 360" role="img" aria-label="Side view: the bill along the line between two pushes, and the straight string between its ends">
+    <line x1="60" x2="720" y1="300" y2="300" class="axl" />
+    <text x="60" y="330" class="ax endl0">one push</text><text x="720" y="330" class="ax endl1" text-anchor="end">the other push</text>
+    <text x="390" y="330" class="ax" text-anchor="middle">along the straight line between them →</text>
+    <path class="curve" /><line class="string" />
+    <g class="halves"></g>
+    <line class="probe" y1="40" y2="300" />
+    <circle class="pc" r="7" /><circle class="ps" r="6" />
+    <g class="nums"></g>
+  </svg>
+  <div class="ctrl">
+    <label class="sl">along the line <input class="u" type="range" min="0" max="1" step="0.01" value="0.5" /></label>
+    <button class="ix-btn half">Halfway</button>
+    <button class="ix-btn again">Halve again</button>
+  </div>
+  <div class="ix-verdict"></div>
+</figure>
+<script>
+  import { len } from '../lib/landing';
+  import { MISS_CHECK } from '../lib/sx';
+  document.querySelectorAll<HTMLElement>('figure.sxstr').forEach((fig) => {
+    const q = <T extends Element>(s: string) => fig.querySelector<T>(s)!;
+    const ns = 'http://www.w3.org/2000/svg', uIn = q<HTMLInputElement>('.u');
+    const [A, B] = MISS_CHECK;
+    const at = (u: number) => [A[0] + u * (B[0] - A[0]), A[1] + u * (B[1] - A[1])];
+    const missF = (u: number) => 100 * (at(u)[0] - 0.5) ** 2;            // in points: (40 % x u, in tens) times itself
+    const fuelF = (u: number) => 50 * len(at(u));
+    const F: Record<string, (u: number) => number> = { miss: missF, fuel: fuelF, bill: (u) => missF(u) + fuelF(u) };
+    let part = 'miss', depth = 0;
+    const X = (u: number) => 60 + 660 * u;
+    const scale = () => (part === 'miss' ? 240 / 16 : part === 'fuel' ? 240 / 30 : 240 / 30);
+    const Y = (v: number) => 300 - v * scale();
+    const draw = () => {
+      const f = F[part], u = +uIn.value;
+      let d = ''; for (let i = 0; i <= 120; i++) { const s = i / 120; d += `${i ? 'L' : 'M'} ${X(s).toFixed(1)} ${Y(f(s)).toFixed(1)} `; }
+      q('.curve').setAttribute('d', d);
+      const st = q('.string'); st.setAttribute('x1', String(X(0))); st.setAttribute('y1', String(Y(f(0)))); st.setAttribute('x2', String(X(1))); st.setAttribute('y2', String(Y(f(1))));
+      const sv = f(0) + u * (f(1) - f(0));
+      q('.probe').setAttribute('x1', String(X(u))); q('.probe').setAttribute('x2', String(X(u)));
+      q('.pc').setAttribute('cx', String(X(u))); q('.pc').setAttribute('cy', String(Y(f(u))));
+      q('.ps').setAttribute('cx', String(X(u))); q('.ps').setAttribute('cy', String(Y(sv)));
+      // the halvings: chords on smaller and smaller pieces of the line
+      const H = q<SVGGElement>('.halves'); H.innerHTML = '';
+      for (let k = 1; k <= depth; k++) { const n = 2 ** k;
+        for (let i = 0; i < n; i++) { const a = i / n, b = (i + 1) / n; const l = document.createElementNS(ns, 'line');
+          l.setAttribute('x1', String(X(a))); l.setAttribute('y1', String(Y(f(a)))); l.setAttribute('x2', String(X(b))); l.setAttribute('y2', String(Y(f(b)))); l.setAttribute('class', 'hc'); H.appendChild(l); } }
+      const N = q<SVGGElement>('.nums'); N.innerHTML = '';
+      const txt = (x: number, y: number, s: string, cls = 'nv', anchor = 'middle') => { const t = document.createElementNS(ns, 'text'); t.setAttribute('x', String(x)); t.setAttribute('y', String(y)); t.setAttribute('class', cls); t.setAttribute('text-anchor', anchor); t.textContent = s; N.appendChild(t); };
+      const half = Math.abs(u - 0.5) < 0.006;
+      q('.endl0').textContent = part === 'miss' ? 'misses by 0' : 'one push'; q('.endl1').textContent = part === 'miss' ? 'misses by 40 %' : 'the other push';
+      const v = q<HTMLElement>('.ix-verdict');
+      if (part === 'miss') {
+        txt(X(0) - 8, Y(0) + 6, '0', 'nv', 'end'); txt(X(1) + 8, Y(16) + 6, '16', 'nv', 'start');
+        if (half) { txt(X(0.5) - 14, Y(8) - 14, 'the string: 8', 'nv s', 'end'); txt(X(0.5) + 12, Y(4) + 22, 'misses by 20 %: 4', 'nv c', 'start'); txt(X(0.5) - 14, Y(6) + 28, 'short by 2 × 2', 'nv g', 'end'); }
+        v.className = 'ix-verdict yes';
+        v.innerHTML = half ? 'Their misses cost 0 and 16 points, so their average is 8. Halfway between, the miss is 20 %, so it costs 4. That\'s below the average of 8. The shortfall is half the gap between the misses (four tens of percent, so half is 2), times itself: 2 × 2 = 4.'
+          : depth ? 'It holds between any two points of the line, so halfway of halfway, and on. So the miss never rises above its string anywhere along the line.'
+          : 'A number times itself is never below zero. So halfway, a miss never costs more than the average. Slide along the line: the miss stays under its string.';
+      } else if (part === 'fuel') {
+        v.className = 'ix-verdict yes';
+        v.innerHTML = 'Fuel grows in step with the push\'s length, and that length stays under the average, tip to tail. So the fuel never rises above its string.';
+      } else {
+        v.className = 'ix-verdict yes';
+        v.innerHTML = 'Each part stays under its own string, so the bill stays under their sum: a straight string from the bill at one end of the line to the bill at the other.';
+      }
+    };
+    fig.querySelectorAll<HTMLButtonElement>('.part').forEach((b) => b.addEventListener('click', () => { part = b.dataset.p!; depth = 0; fig.querySelectorAll('.part').forEach((o) => o.classList.toggle('on', o === b)); draw(); }));
+    uIn.addEventListener('input', draw);
+    q('.half').addEventListener('click', () => { uIn.value = '0.5'; draw(); });
+    q('.again').addEventListener('click', () => { depth = depth >= 4 ? 0 : depth + 1; draw(); });
+    draw();
+  });
+</script>
+<style>
+  svg { width: 100%; height: auto; display: block; }
+  .axl { stroke: #9aa3b0; stroke-width: 1.2; }
+  .ax { font: 14px var(--mono); fill: var(--muted); }
+  .curve { fill: none; stroke: #c2410c; stroke-width: 3.5; }
+  .string { stroke: #0f1216; stroke-width: 2; stroke-dasharray: 8 6; }
+  .sxstr :global(.hc) { stroke: #6a4fc9; stroke-width: 1.6; stroke-dasharray: 4 4; opacity: .8; }
+  .probe { stroke: #cdd3dc; stroke-width: 1; }
+  .pc { fill: #c2410c; stroke: #fff; stroke-width: 2; }
+  .ps { fill: #fff; stroke: #0f1216; stroke-width: 2; }
+  .sxstr :global(.nv) { font: 500 16px var(--mono); fill: var(--ink); stroke: var(--paper-2); stroke-width: 5px; paint-order: stroke; }
+  .sxstr :global(.nv.c) { fill: #c2410c; } .sxstr :global(.nv.g) { fill: #2f8a4f; }
+  .ctrl { display: flex; gap: .8rem; align-items: center; flex-wrap: wrap; margin-top: .5rem; }
+  .sl { flex: 1 1 14rem; display: grid; grid-template-columns: auto 1fr; gap: .7rem; align-items: center; font: .85rem var(--sans); color: var(--ink-2); }
+  @media (max-width: 600px) { .ax { font-size: 18px; } .sxstr :global(.nv) { font-size: 19px; } }
+</style>

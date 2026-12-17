@@ -1,0 +1,88 @@
+---
+// Interactive (landing series): the engineer's exchange with his AI agent, word for word from the film, on the painted
+// laptop the films use (plate laptopco). "Ask the agent" types his question and then shows the agent's answer and the
+// film's picture for it: pic 'arrow' (piece 1: the gold arrow), 'disc' (piece 2: five paths into one point), 'ring'
+// (piece 3: three paths to the right edge, two to the left), or none.
+import { plane, regionPath, pathOf } from '../lib/landing';
+import { DATA, WANT, BEST, KEYS, GLOW, star } from '../lib/sx';
+const { you, agent = [], pic, title = 'the engineer asks his agent', width = 'wide' } = Astro.props;
+const P = plane();
+const ART = '/art/which-pushes-can-a-landing-rocket-use';
+---
+<figure class:list={['ix', 'sxlap', `w-${width}`]} data-you={JSON.stringify(you)} data-agent={JSON.stringify(agent)}>
+  <div class="ix-head">
+    <span class="kicker"><span class="int-n">Interactive</span> · {title}</span>
+    <div class="ix-row"><button class="ix-btn go ask">Ask the agent</button></div>
+  </div>
+  <div class="stage">
+    <img src={`${ART}/laptop.jpg`} srcset={`${ART}/laptop-800.jpg 800w, ${ART}/laptop.jpg 1672w`} sizes="(max-width: 900px) 100vw, 1100px" alt="The engineer's laptop, from the films" loading="lazy" />
+    <div class="screen">
+      <div class="you"><span class="who">YOU</span><span class="said"></span></div>
+      <div class:list={['split', { nopic: !pic }]}>
+        {pic && (
+          <svg viewBox="0 0 600 600" aria-hidden="true">
+            <line x1="40" x2="560" y1="300" y2="300" class="ax" /><line y1="40" y2="560" x1="300" x2="300" class="ax" />
+            {pic === 'ring' ? <><path class="set" d={regionPath('ring', P)} fill-rule="evenodd" /><path class="hole" d={regionPath('hole', P)} /></> : <path class="set" d={regionPath('disc', P)} />}
+            <path class="star" d={star(P.x(WANT[0]), P.y(WANT[1]), 14)} />
+            <g class="answer">
+              {pic === 'arrow' && <><line x1={P.C} y1={P.C} x2={P.x(BEST[0])} y2={P.y(BEST[1])} class="goldl" /><circle cx={P.x(BEST[0])} cy={P.y(BEST[1])} r="9" class="goldp" /></>}
+              {(pic === 'disc' || pic === 'ring') && KEYS.map((k) => <path d={pathOf(DATA[pic][k], P)} class="trail" stroke={GLOW[k]} />)}
+              {(pic === 'disc' || pic === 'ring') && DATA.starts.map((s: any) => <circle cx={P.x(s.push[0])} cy={P.y(s.push[1])} r="8" fill={GLOW[s.key]} class="st" />)}
+              {pic === 'disc' && <circle cx={P.x(BEST[0])} cy={P.y(BEST[1])} r="10" class="goldp" />}
+              {pic === 'ring' && <><circle cx={P.x(DATA.best.right[0])} cy={P.y(DATA.best.right[1])} r="10" class="goldp" /><circle cx={P.x(DATA.best.left[0])} cy={P.y(DATA.best.left[1])} r="10" class="redp" /></>}
+            </g>
+          </svg>
+        )}
+        <div class="log"><span class="who agent-w">AGENT</span><span class="say"></span></div>
+      </div>
+    </div>
+  </div>
+</figure>
+<script>
+  document.querySelectorAll<HTMLElement>('figure.sxlap').forEach((fig) => {
+    const YOU: string = JSON.parse(fig.dataset.you!), AG: string[] = JSON.parse(fig.dataset.agent!);
+    const q = <T extends Element>(s: string) => fig.querySelector<T>(s)!;
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const ans = fig.querySelector<SVGGElement>('.answer');
+    let timer = 0;
+    const reset = () => { clearInterval(timer); q('.said').textContent = YOU; q('.say').textContent = '…'; if (ans) ans.style.opacity = '0'; };
+    const finish = () => { clearInterval(timer); q('.said').textContent = YOU; q('.say').textContent = AG.join(' '); if (ans) ans.style.opacity = '1'; };
+    q('.ask').addEventListener('click', () => {
+      reset(); if (reduce) return finish();
+      let i = 0; q('.said').textContent = '';
+      timer = window.setInterval(() => { i += 3; q('.said').textContent = YOU.slice(0, i); if (i >= YOU.length) { clearInterval(timer); q('.say').textContent = 'thinking…'; window.setTimeout(finish, 700); } }, 16);
+    });
+    reset();
+  });
+</script>
+<style>
+  .stage { position: relative; container-type: inline-size; border-radius: 6px; overflow: hidden; background: var(--night); }
+  .stage img { display: block; width: 100%; aspect-ratio: 1672 / 941; object-fit: cover; }
+  /* the painted screen of laptopco: 8.7 % from the left, 4.8 % from the top, 82.5 % wide, 84 % tall */
+  .screen { position: absolute; left: 8.7%; top: 4.8%; width: 82.5%; height: 84%; display: flex; flex-direction: column; justify-content: center;
+    gap: 1.2cqw; padding: 2cqw 2.6cqw; color: #dfe6f3; font: 400 1.45cqw/1.45 var(--mono); }
+  .split { display: grid; grid-template-columns: 30cqw 1fr; gap: 2.4cqw; align-items: center; }
+  .split.nopic { grid-template-columns: 1fr; }
+  .who { display: inline-block; font-weight: 600; font-size: .85em; letter-spacing: .1em; padding: .15em .55em; border-radius: 3px; margin-right: .8em; background: #26334f; color: #b9c8e6; }
+  .agent-w { background: #1f4fd6; color: #fff; }
+  .said { color: #f2f5fa; } .say { color: #fff; }
+  .log { min-height: 4em; }
+  .screen svg { width: 100%; height: auto; display: block; }
+  .ax { stroke: #34405a; stroke-width: 1.5; }
+  .set { fill: rgba(102,212,255,.12); stroke: #66d4ff; stroke-width: 2.5; }
+  .hole { fill: rgba(255,110,80,.18); stroke: #ff8a6a; stroke-width: 2; stroke-dasharray: 6 6; }
+  .star { fill: #ffd25a; stroke: #fff3c4; stroke-width: 1.2; }
+  .answer { transition: opacity .5s; }
+  .goldl { stroke: #ffd25a; stroke-width: 6; }
+  .goldp { fill: #ffd25a; stroke: #fff; stroke-width: 2.5; }
+  .redp { fill: #ff6a4a; stroke: #fff; stroke-width: 2.5; }
+  .trail { fill: none; stroke-width: 4; stroke-linejoin: round; stroke-linecap: round; opacity: .95; }
+  .st { stroke: #fff; stroke-width: 2; }
+  /* phones: the painted screen is too small to read, so the screen sits under the picture */
+  @container (max-width: 640px) {
+    .screen { position: static; width: auto; height: auto; padding: 1rem; gap: .8rem; font-size: .82rem; background: #0b1226; }
+    .split { grid-template-columns: 1fr; }
+    .screen svg { max-width: 300px; margin: 0 auto; }
+    .stage img { display: none; }
+  }
+</style>

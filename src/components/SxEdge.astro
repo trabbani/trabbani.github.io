@@ -1,0 +1,104 @@
+---
+// Interactive (landing series, piece 3, s3.15-s3.19): why two searches got stuck. From the left stop (45 %, 40 degrees
+// away from the ship, 94 points), every small step the engine can make costs more: along the hole's edge the bill first
+// climbs (the hump, data.HUMP_TILT), and outward, away from the hole, it climbs too. The straight line to the cheaper
+// stop crosses the hole. The side strip draws the bill along the edge with no numbers, as the film does.
+import { plane, regionPath } from '../lib/landing';
+import { LEFT, RIGHT } from '../lib/sx';
+const { width = 'wide' } = Astro.props;
+const P = plane();
+---
+<figure class:list={['ix', 'sxedge', `w-${width}`]}>
+  <div class="ix-head">
+    <span class="kicker"><span class="int-n">Interactive</span> · stuck at the left stop</span>
+    <div class="ix-row">
+      <button class="ix-btn mode on" data-m="edge">Along the hole's edge</button>
+      <button class="ix-btn mode" data-m="out">Outward</button>
+      <button class="ix-btn mode" data-m="line">The straight line</button>
+    </div>
+  </div>
+  <div class="cols">
+    <svg class="pl" viewBox="0 0 600 600" role="img" aria-label="The ring, the left stop and the right stop">
+      <line x1="30" x2="570" y1={P.C} y2={P.C} class="axl" /><line y1="30" y2="570" x1={P.C} x2={P.C} class="axl" />
+      <path class="s-ring" d={regionPath('ring', P)} fill-rule="evenodd" />
+      <path class="s-hole" d={regionPath('hole', P)} />
+      <path class="arc" /><line class="outl" /><line class="crossok1" /><line class="crossbad" /><line class="crossok2" />
+      <circle class="gold" r="10" cx={P.x(RIGHT[0])} cy={P.y(RIGHT[1])} /><text class="bl gl" x={P.x(RIGHT[0]) + 16} y={P.y(RIGHT[1]) - 10}>24</text>
+      <circle class="red" r="10" cx={P.x(LEFT[0])} cy={P.y(LEFT[1])} /><text class="bl rl" x={P.x(LEFT[0]) - 16} y={P.y(LEFT[1]) - 10} text-anchor="end">94</text>
+      <circle class="walker" r="8" />
+    </svg>
+    <div class="side">
+      <svg class="strip" viewBox="0 0 420 220" role="img" aria-label="The bill along the hole's edge, from the left stop toward the right stop">
+        <line x1="20" x2="410" y1="190" y2="190" class="axl" />
+        <text x="20" y="212" class="ax">the left stop</text><text x="410" y="212" class="ax" text-anchor="end">the right stop</text>
+        <text x="215" y="16" class="ax" text-anchor="middle">the bill along the hole's edge</text>
+        <path class="bcurve" /><circle class="sdot" r="6" />
+      </svg>
+      <label class="sl">walk along the edge <input class="w" type="range" min="0" max="1" step="0.005" value="0" /></label>
+      <div class="ix-verdict no"></div>
+    </div>
+  </div>
+</figure>
+<script>
+  import { plane } from '../lib/landing';
+  import { LEFT, RIGHT, FLOOR, cost, tilt, HUMP_TILT } from '../lib/sx';
+  document.querySelectorAll<HTMLElement>('figure.sxedge').forEach((fig) => {
+    const P = plane(), q = <T extends Element>(s: string) => fig.querySelector<T>(s)!, wIn = q<HTMLInputElement>('.w');
+    const t0 = tilt(LEFT), t1 = tilt(RIGHT);               // -40.3 and 57.4 degrees
+    const onEdge = (deg: number) => [FLOOR * Math.sin((deg * Math.PI) / 180), FLOOR * Math.cos((deg * Math.PI) / 180)];
+    const degAt = (w: number) => t0 + w * (t1 - t0);
+    const vals = Array.from({ length: 121 }, (_, i) => cost(onEdge(degAt(i / 120))));
+    const lo = Math.min(...vals), hi = Math.max(...vals);
+    const SX = (w: number) => 20 + 390 * w, SY = (v: number) => 180 - ((v - lo) / (hi - lo)) * 140;
+    q('.bcurve').setAttribute('d', vals.map((v, i) => `${i ? 'L' : 'M'} ${SX(i / 120).toFixed(1)} ${SY(v).toFixed(1)}`).join(' '));
+    const wHump = (HUMP_TILT - t0) / (t1 - t0);
+    let mode = 'edge';
+    const L = (s: string, a: number[], b: number[]) => { const e = q(s); e.setAttribute('x1', String(P.x(a[0]))); e.setAttribute('y1', String(P.y(a[1]))); e.setAttribute('x2', String(P.x(b[0]))); e.setAttribute('y2', String(P.y(b[1]))); };
+    const hide = (s: string, h: boolean) => { q<SVGElement>(s).style.display = h ? 'none' : ''; };
+    const draw = () => {
+      const w = +wIn.value, deg = degAt(w), T = onEdge(deg);
+      let arc = ''; for (let i = 0; i <= 60; i++) { const d = t0 + (i / 60) * (deg - t0); arc += `${i ? 'L' : 'M'} ${P.pt(onEdge(d))} `; }
+      q('.arc').setAttribute('d', arc);
+      hide('.arc', mode !== 'edge'); hide('.outl', mode !== 'out'); ['.crossok1', '.crossbad', '.crossok2'].forEach((s) => hide(s, mode !== 'line'));
+      hide('.walker', mode !== 'edge'); hide('.sdot', mode !== 'edge');
+      q('.walker').setAttribute('cx', String(P.x(T[0]))); q('.walker').setAttribute('cy', String(P.y(T[1])));
+      q('.sdot').setAttribute('cx', String(SX(w))); q('.sdot').setAttribute('cy', String(SY(cost(T))));
+      L('.outl', LEFT, [LEFT[0] * 1.35, LEFT[1] * 1.35]);
+      // the straight line from the left stop to the right one: its middle is in the hole
+      const pts = Array.from({ length: 401 }, (_, i) => { const t = i / 400; return [LEFT[0] + t * (RIGHT[0] - LEFT[0]), LEFT[1] + t * (RIGHT[1] - LEFT[1])]; });
+      const inH = pts.map((p) => Math.hypot(p[0], p[1]) < FLOOR - 1e-9), a = inH.indexOf(true), b = inH.lastIndexOf(true);
+      L('.crossok1', LEFT, pts[a]); L('.crossbad', pts[a], pts[b]); L('.crossok2', pts[b], RIGHT);
+      const v = q<HTMLElement>('.ix-verdict');
+      v.className = 'ix-verdict no';
+      if (mode === 'out') v.innerHTML = '<b>Outward, away from the hole,</b> the bill climbs too. From the left stop, every small step the engine can make costs more. So the search stays stuck at 94.';
+      else if (mode === 'line') v.innerHTML = '<b>The straight line from one stop to the other crosses the hole.</b> The engine can\'t make the pushes in the middle, so the search can\'t step that way.';
+      else if (w < 0.01) v.innerHTML = '<b>Each search stopped where no small step was cheaper.</b> Walk along the hole\'s edge: from the left stop, the bill first climbs.';
+      else if (w <= wHump) v.innerHTML = '<b>Along the hole\'s edge, the bill first climbs.</b> Every small step the engine can make from the left stop costs more, so the search stays stuck at 94.';
+      else v.innerHTML = '<b>The cheaper push is on the other side.</b> But from the left stop, along the hole\'s edge, the bill first climbs, and the search only steps where the points drop. So it stays stuck at 94.';
+    };
+    fig.querySelectorAll<HTMLButtonElement>('.mode').forEach((b) => b.addEventListener('click', () => { mode = b.dataset.m!; fig.querySelectorAll('.mode').forEach((o) => o.classList.toggle('on', o === b)); draw(); }));
+    wIn.addEventListener('input', () => { if (mode !== 'edge') { mode = 'edge'; fig.querySelectorAll<HTMLElement>('.mode').forEach((o) => o.classList.toggle('on', o.dataset.m === 'edge')); } draw(); });
+    draw();
+  });
+</script>
+<style>
+  .cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.4rem; align-items: center; }
+  @media (max-width: 760px) { .cols { grid-template-columns: 1fr; } }
+  svg { width: 100%; height: auto; display: block; }
+  .pl { max-width: 440px; margin: 0 auto; }
+  .axl { stroke: #cdd3dc; stroke-width: 1; }
+  .ax { font: 13px var(--mono); fill: var(--muted); }
+  .s-ring { fill: rgba(31,79,214,.08); stroke: #1f4fd6; stroke-width: 2; }
+  .s-hole { fill: rgba(194,65,12,.12); stroke: #c2410c; stroke-width: 2; }
+  .arc { fill: none; stroke: #c2410c; stroke-width: 5; }
+  .outl { stroke: #c2410c; stroke-width: 5; }
+  .crossok1, .crossok2 { stroke: #9aa3b0; stroke-width: 3; }
+  .crossbad { stroke: #c2410c; stroke-width: 5; }
+  .gold { fill: #e0a100; stroke: #fff; stroke-width: 2.5; } .red { fill: #c2410c; stroke: #fff; stroke-width: 2.5; }
+  .bl { font: 600 22px var(--sans); stroke: #fff; stroke-width: 5px; paint-order: stroke; } .gl { fill: #8a6200; } .rl { fill: #c2410c; }
+  .walker { fill: #fff; stroke: #c2410c; stroke-width: 3; }
+  .bcurve { fill: none; stroke: #c2410c; stroke-width: 3; }
+  .sdot { fill: #fff; stroke: #c2410c; stroke-width: 2.5; }
+  .sl { display: grid; grid-template-columns: auto 1fr; gap: .7rem; align-items: center; font: .85rem var(--sans); color: var(--ink-2); margin-top: .5rem; }
+  @media (max-width: 600px) { .bl { font-size: 28px; } .ax { font-size: 16px; } }
+</style>

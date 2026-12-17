@@ -1,0 +1,105 @@
+---
+// Interactive (landing series, piece 5, s5.17-s5.24): on the low slice, the throttle paid for at 45 %. Once the
+// throttle is paid for, a shorter arrow saves no fuel (the fuel bar stays still). The target push, at 56 %, lies beyond
+// the slice's edge, so a step toward it is allowed and misses less: the best arrow reaches the edge, on the wall. The
+// check: keep the throttle and the lean, cut the arrow to 40 %, and the bill rises from 24 to 26 (data.SHORT40). And the
+// toy was chosen so this works: with a target weaker than 45 % (data.WEAK_WANT), the best arrow is the target itself,
+// shorter than the throttle, off the wall.
+import { plane } from '../lib/landing';
+import { WANT, WEAK_WANT, FLOOR, star } from '../lib/sx';
+const { width = 'wide' } = Astro.props;
+const P = plane(300, 400);
+---
+<figure class:list={['ix', 'sxarrow', `w-${width}`]}>
+  <div class="ix-head">
+    <span class="kicker"><span class="int-n">Interactive</span> · why on the wall</span>
+    <div class="ix-row">
+      <button class="ix-btn pk" data-p="45">On the wall: 45 %</button>
+      <button class="ix-btn pk" data-p="40">Cut the arrow to 40 %</button>
+      <button class="ix-btn pk" data-p="weak">A weaker target</button>
+    </div>
+  </div>
+  <div class="cols">
+    <svg viewBox="80 20 520 460" role="img" aria-label="The low slice seen from above: arrows no longer than the 45 % throttle, and the target push beyond its edge">
+      <line x1="80" x2="600" y1={P.C} y2={P.C} class="axl" /><line y1="20" y2="480" x1={P.C} x2={P.C} class="axl" />
+      <circle cx={P.C} cy={P.C} r={FLOOR * P.R} class="slice" />
+      <text x={P.C - FLOOR * P.R * 0.72} y={P.C - FLOOR * P.R * 0.72 - 8} class="ax" text-anchor="end">the low slice: throttle 45 %</text>
+      <path class="star" d={star(P.x(WANT[0]), P.y(WANT[1]))} /><text class="sl56" x={P.x(WANT[0]) + 16} y={P.y(WANT[1]) - 12}>56 %</text>
+      <path class="wstar" d={star(P.x(WEAK_WANT[0]), P.y(WEAK_WANT[1]), 11)} />
+      <line class="missl" />
+      <line class="arr" x1={P.C} y1={P.C} />
+      <circle class="tip" r="8" />
+      <text class="tl" />
+    </svg>
+    <div class="side">
+      <label class="lsl">arrow <input class="ln" type="range" min="0.05" max="0.45" step="0.005" value="0.45" /></label>
+      <div class="bars">
+        <div class="row"><span>fuel, paid on the throttle</span><i class="b fuel"></i><b class="vf"></b></div>
+        <div class="row"><span>the miss</span><i class="b miss"></i><b class="vm"></b></div>
+        <div class="row tot"><span>the bill</span><i class="b all"></i><b class="vt"></b></div>
+      </div>
+      <div class="ix-verdict"></div>
+    </div>
+  </div>
+</figure>
+<script>
+  import { plane } from '../lib/landing';
+  import { WANT, WEAK_WANT, FLOOR, RIGHT, len, miss } from '../lib/sx';
+  document.querySelectorAll<HTMLElement>('figure.sxarrow').forEach((fig) => {
+    const P = plane(300, 400), q = <T extends Element>(s: string) => fig.querySelector<T>(s)!, lnIn = q<HTMLInputElement>('.ln');
+    const U = [RIGHT[0] / FLOOR, RIGHT[1] / FLOOR];          // the lean: 57 degrees toward the ship
+    let weak = false;
+    const set = (s: string, a: Record<string, number | string>) => Object.entries(a).forEach(([k, v]) => q(s).setAttribute(k, String(v)));
+    const draw = () => {
+      const l = +lnIn.value, T = weak ? WEAK_WANT : [U[0] * l, U[1] * l], W = weak ? WEAK_WANT : WANT;
+      const missWeak = (X: number[]) => 100 * ((X[0] - WEAK_WANT[0]) ** 2 + 10 * (X[1] - WEAK_WANT[1]) ** 2);
+      const m = weak ? missWeak(T) : miss(T), f = 50 * FLOOR, t = f + m;
+      set('.arr', { x2: P.x(T[0]), y2: P.y(T[1]) }); set('.tip', { cx: P.x(T[0]), cy: P.y(T[1]) });
+      set('.missl', { x1: P.x(T[0]), y1: P.y(T[1]), x2: P.x(W[0]), y2: P.y(W[1]) });
+      const onWall = !weak && Math.abs(l - FLOOR) < 1e-9, at40 = !weak && Math.abs(l - 0.4) < 1e-9;
+      q('.tip').setAttribute('class', `tip ${onWall ? 'wall' : weak ? 'off' : ''}`);
+      q<SVGElement>('.wstar').style.display = weak ? '' : 'none';
+      q<SVGElement>('.star').style.opacity = q<SVGElement>('.sl56').style.opacity = weak ? '.25' : '1';
+      const tl = q('.tl'); tl.setAttribute('x', String(P.x(T[0]) + 14)); tl.setAttribute('y', String(P.y(T[1]) + 26));
+      tl.textContent = weak ? 'off the wall' : onWall ? '45 %: on the wall' : at40 ? '40 %' : '';
+      const Wd = 40;
+      q<HTMLElement>('.b.fuel').style.width = `${(100 * f) / Wd}%`; q<HTMLElement>('.b.miss').style.width = `${Math.min(100, (100 * m) / Wd)}%`; q<HTMLElement>('.b.all').style.width = `${Math.min(100, (100 * t) / Wd)}%`;
+      // numbers only where the film says them: the bill at the edge (24) and with the arrow cut to 40 % (26)
+      q('.vf').textContent = ''; q('.vm').textContent = ''; q('.vt').textContent = onWall ? '24' : at40 ? '26' : '';
+      fig.querySelectorAll<HTMLElement>('.pk').forEach((b) => b.classList.toggle('on', (b.dataset.p === '45' && onWall) || (b.dataset.p === '40' && at40) || (b.dataset.p === 'weak' && weak)));
+      lnIn.disabled = weak;
+      const v = q<HTMLElement>('.ix-verdict');
+      if (weak) { v.className = 'ix-verdict no'; v.innerHTML = '<b>We chose our toy\'s numbers so this works.</b> With a target push weaker than 45 %, the best arrow would be the target itself. That\'s shorter than the throttle, off the wall.'; }
+      else if (onWall) { v.className = 'ix-verdict yes'; v.innerHTML = '<b>24 points.</b> The best arrow reaches all the way to the edge, on the wall. It uses all the push it pays for.'; }
+      else if (at40) { v.className = 'ix-verdict'; v.innerHTML = '<b>Check it.</b> Keep the throttle and the lean, and cut the arrow to 40 %. The bill rises from 24 to 26.'; }
+      else { v.className = 'ix-verdict'; v.innerHTML = 'Once the throttle is paid for, a shorter arrow saves no fuel: the fuel bar stays still. The target push, at 56 %, lies beyond the slice\'s edge, so a small step toward it is allowed, and misses less.'; }
+    };
+    lnIn.addEventListener('input', () => { weak = false; draw(); });
+    fig.querySelectorAll<HTMLButtonElement>('.pk').forEach((b) => b.addEventListener('click', () => { const p = b.dataset.p!; weak = p === 'weak'; if (!weak) lnIn.value = p === '45' ? String(FLOOR) : '0.4'; draw(); }));
+    void len; draw();
+  });
+</script>
+<style>
+  .cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.4rem; align-items: center; }
+  @media (max-width: 760px) { .cols { grid-template-columns: 1fr; } }
+  svg { width: 100%; max-width: 460px; margin: 0 auto; height: auto; display: block; }
+  .axl { stroke: #cdd3dc; stroke-width: 1; }
+  .ax { font: 14px var(--mono); fill: var(--muted); }
+  .slice { fill: rgba(31,79,214,.08); stroke: #d8701c; stroke-width: 3; }
+  .star { fill: #e0a100; stroke: #8a6200; stroke-width: 1.2; }
+  .wstar { fill: none; stroke: #8a6200; stroke-width: 2; stroke-dasharray: 4 3; }
+  .sl56 { font: italic 20px var(--serif); fill: #8a6200; }
+  .missl { stroke: #c2410c; stroke-width: 2; stroke-dasharray: 5 5; }
+  .arr { stroke: #0f1216; stroke-width: 4; }
+  .tip { fill: #fff; stroke: #0f1216; stroke-width: 2.5; }
+  .tip.wall { fill: #e0a100; stroke: #fff; } .tip.off { fill: #c2410c; stroke: #fff; }
+  .tl { font: italic 19px var(--serif); fill: var(--ink); stroke: #f3f5f8; stroke-width: 4px; paint-order: stroke; }
+  .lsl { display: grid; grid-template-columns: auto 1fr; gap: .7rem; align-items: center; font: .85rem var(--sans); color: var(--ink-2); margin-bottom: .6rem; }
+  .bars { display: grid; gap: .35rem; }
+  .row { display: grid; grid-template-columns: 10.5rem 1fr 2rem; gap: .6rem; align-items: center; font: .82rem var(--sans); color: var(--ink-2); }
+  .row.tot { font-weight: 600; color: var(--ink); border-top: 1px solid var(--line); padding-top: .35rem; }
+  .b { display: block; height: .8rem; border-radius: 2px; background: #9fb2e6; transition: width .12s; }
+  .b.miss { background: #c2410c; } .b.all { background: var(--ink); }
+  .row b { font: 500 .9rem var(--mono); text-align: right; }
+  @media (max-width: 600px) { .ax { font-size: 17px; } .tl { font-size: 23px; } }
+</style>

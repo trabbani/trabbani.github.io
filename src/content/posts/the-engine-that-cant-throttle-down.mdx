@@ -1,0 +1,109 @@
+---
+title: The engine that can't throttle down
+date: 2026-12-17T22:02:00Z
+dek: "Part 3 of the landing problem: a lowest setting turns the disc of pushes into a ring, and a search can stop sure of itself and be wrong."
+summary: In our toy, an engine's lowest setting turns the disc of pushes into a ring. Five searches no longer agree, three stop at 24 points and two at 94. The straight-line test tells which allowed pushes are safe; the disc passes it and is called convex, the ring fails.
+status: wip
+topic: convex-optimization
+series: landing
+part: 3
+minutes: 5.1485
+youtube: oiIbZM3Lh9M
+poster: /posters/the-engine-that-cant-throttle-down.jpg
+---
+import Plate from '../../components/Plate.astro';
+import Takeaway from '../../components/Takeaway.astro';
+import Definition from '../../components/Definition.astro';
+import Stats from '../../components/Stats.astro';
+import PushPlane from '../../components/PushPlane.astro';
+import SxSearch from '../../components/SxSearch.astro';
+import SxLaptop from '../../components/SxLaptop.astro';
+import SxEdge from '../../components/SxEdge.astro';
+import SxLineTest from '../../components/SxLineTest.astro';
+
+<Takeaway label="The claim">In our toy, a lowest setting of 45 % turns the disc of pushes into a ring, and a search on it can stop sure of itself and be wrong: three of five starts stop at 24 points, two at 94, about four times as much. The ring fails the straight-line test: halfway between its two stops is a push of only 30 %, in the hole. The disc passes it, and is called convex.</Takeaway>
+
+This post follows the film above, part 3 of the landing problem. On a full disc of pushes, every search stops at the cheapest push: the line to a cheaper one stays inside ([part 2](/posts/can-a-search-be-trusted/)). But a real engine, once lit, can't throttle all the way down to zero. Can its search still be trusted?
+
+## The lowest setting
+
+Real rocket engines have a lowest setting. Once lit, they can't be throttled below it [2].
+
+That matters for a landing. SpaceX's landing engineer has written that for large rocket engines, throttling down to a hover is hard and wasteful [1]. Instead, a Falcon 9 booster must reach zero speed at exactly zero height. If it stops too high, it starts going back up [1]. So a landing plan has to live with the lowest setting.
+
+<Plate src="/art/which-pushes-can-a-landing-rocket-use/landing.jpg" alt="A booster standing on a landing ship's deck at sea, legs out, the sun low" caption="A booster must reach zero speed at exactly zero height." />
+
+Real figures differ from engine to engine. In our toy, the lowest setting is forty-five percent of full push. So every arrow shorter than 45 % is gone. The disc gets a hole in the middle. It's a ring.
+
+And look where the best push was with no lowest setting: 38 % of full. That's in the hole. Our engine can't make it.
+
+<PushPlane sets={[{ kind: 'ring', tone: 'push' }, { kind: 'hole', tone: 'hole' }]} star points={[{ T: [0.302477, 0.234675], color: '#0f1216', fill: '#fff', r: 6, label: 'the old best push, 38 %: in the hole', at: [0, -0.62] }]} caption="The toy engine's ring: the hole (red) is every push weaker than 45 % of full. The best push with no lowest setting is in the hole." />
+
+## The search on the ring
+
+So the search has to find the cheapest push on the ring, the fewest points of fuel and miss. Every step must stay on the ring, so a step into the hole is pulled back to the hole's edge. From the same five starting pushes, will the searches still agree? Guess, then run them.
+
+<SxSearch sets={['ring', 'disc']} title="five starts, a ring" />
+
+The engineer takes his engine, with its lowest setting, to the agent:
+
+<SxLaptop pic="ring" you="Same bill: fuel plus misses from my target push. Same five starts and small steps. But now my engine can't push weaker than forty-five percent of full. A step into that gap is pulled back to the nearest push the engine can make. Where does each search stop, and at what cost?" agent={["Three stop at forty-five percent, leaning fifty-seven degrees from straight up, toward the ship. That costs twenty-four points.", "Two stop at forty-five percent, leaning forty degrees away from the ship. That costs ninety-four points."]} />
+
+Different starts, different answers: 24 points, and 94, about four times as much.
+
+<Stats items={[{ value: '24', unit: 'pts', label: 'three starts · 57° toward', best: true }, { value: '94', unit: 'pts', label: 'two starts · 40° away' }]} />
+
+## Why two searches got stuck
+
+Each search stopped where no small step was cheaper. So why did two of them stop at the worse push?
+
+The two searches that started leaning farthest from the ship slid down to the left edge of the hole. The cheaper push is on the other side. The straight line from one stop to the other crosses the hole. The engine can't make the pushes in the middle, so the search can't step that way.
+
+From the left stop, every small step the engine can make costs more. Along the hole's edge, the bill first climbs. Outward, away from the hole, it climbs too. So the search stays stuck at 94.
+
+<SxEdge />
+
+On the disc, two things made the search safe. The line to a cheaper push stayed inside. And along it, the bill never rose above a straight string drawn between its ends. The bill hasn't changed. But on the ring, the straight line can cross the hole.
+
+Here we can see both stops and pick the cheaper one. But a real plan has a push for every moment of the landing. Nobody can draw all of those and look. So we need a test on the allowed pushes alone. Can that straight line ever break?
+
+## The straight-line test
+
+Here's the test. Pick any two pushes the engine can make, and draw the straight line between them. Every push on that line must be one the engine can make too. And that must hold for every pair you could pick.
+
+The full disc passes: tip to tail, the line between any two pushes in it stays inside. The ring fails, and its two stops show it. They point far apart, so their halves partly cancel. Halfway between them is a push of only 30 % of full. That's in the hole. One failing pair is enough to fail. To pass, every pair must pass.
+
+<SxLineTest />
+
+<Definition term="Convex set">
+
+Allowed pushes that pass the straight-line test are called a **convex set**. On the disc, that is what made the search safe. The disc is convex. The ring is not.
+
+</Definition>
+
+<Takeaway>So can the search still be trusted? Not always. In our toy, with a lowest setting, a search can stop sure of itself, and be wrong. The ring fails the straight-line test.</Takeaway>
+
+Can we make the ring pass the test, and still keep the engine's lowest setting? That is [part 4](/posts/one-dimension-up/).
+
+## Side road: the test, in symbols
+
+A set $C$ of allowed pushes passes the straight-line test when, for every pair of pushes $x$ and $y$ in it, every push on the line between them is in it too:
+
+$$
+(1-t)\,x + t\,y \in C \quad \text{for all } x, y \in C \text{ and all } 0 \le t \le 1 \tag{1}
+$$
+
+The disc $\lVert x \rVert \le 1$ passes, by the tip-to-tail inequality of [part 2](/posts/can-a-search-be-trusted/): $\lVert (1-t)\,x + t\,y \rVert \le (1-t)\lVert x \rVert + t \lVert y \rVert \le 1$. The ring $0.45 \le \lVert x \rVert \le 1$ fails with one pair, its two stops: both are 45 % long, one leaning 40° away from the ship and one 57° toward it. They point far apart, so halfway their halves partly cancel:
+
+$$
+\left\lVert \tfrac{1}{2}\,x_{\text{left}} + \tfrac{1}{2}\,x_{\text{right}} \right\rVert = 0.30 \;<\; 0.45 \tag{2}
+$$
+
+The halfway push is in the hole, so the ring is not convex.
+
+## Sources
+
+The toy's numbers (the 45 % lowest setting, the pushes, the points, the five starts) are made up, and the film says so. Real figures differ from engine to engine.
+
+1. Lars Blackmore, "Autonomous Precision Landing of Space Rockets", *The Bridge* (National Academy of Engineering), Winter 2016, 46(4):15–20, p. 17: "For large rocket engines, throttling down to a hover is technically challenging and inefficient"; "For F9R, the rocket has to hit zero velocity at exactly zero altitude ... if it reaches zero too high, it will start going back up". [Frontiers of Engineering reprint](https://nap.nationalacademies.org/read/23659/chapter/10).
+2. Lars Blackmore, Behçet Açıkmeşe and Daniel P. Scharf, "Minimum-Landing-Error Powered-Descent Guidance for Mars Landing Using Convex Optimization", *Journal of Guidance, Control, and Dynamics* 33(4):1161–1171, 2010: "once started, the thrusters cannot be throttled below a certain level". [doi:10.2514/1.47202](https://doi.org/10.2514/1.47202).

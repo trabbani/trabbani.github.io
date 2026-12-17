@@ -1,0 +1,203 @@
+---
+// Interactive (landing series, pieces 4 and 5): one dimension up. Each choice is three numbers: the push sideways, the
+// push up, and the throttle, drawn as the height. At each throttle the allowed arrows fill a disc reaching out as far as
+// the throttle; stacked, the discs make a cone standing on its point (dashed below 45 %: imagined); the throttle runs
+// from 45 % to full, two flat slices. The real pushes are on the wall between the slices; its shadow is the ring; the
+// solid's shadow is the filled disc. Piece 5: the five searches (data.PATH_LIFT) come down to one point on the wall, on
+// the low slice, whose shadow is the ring's 24-point stop; and the line from a high choice down to the best choice with
+// no lowest setting (38 %) crosses the low slice. Turn the picture by dragging it or with the slider.
+import { DATA } from '../lib/sx';
+const { modes = ['disc', 'solid', 'wall', 'shadow', 'inside', 'line', 'wallline'], start, title = 'one dimension up', width = 'wide' } = Astro.props;
+const names: Record<string, string> = {
+  disc: 'A disc at one throttle', solid: 'The solid', wall: 'The wall', shadow: 'Look down at the solid', inside: 'A point off the wall',
+  line: 'Two points, one line', wallline: 'The wall alone', run: 'Run the five searches', down: 'Why 45 %',
+};
+---
+<figure class:list={['ix', 'sxsolid', `w-${width}`]} data-modes={JSON.stringify(modes)} data-start={start ?? modes[0]} data-lift={JSON.stringify(DATA.lift)}>
+  <div class="ix-head">
+    <span class="kicker"><span class="int-n">Interactive</span> · {title}</span>
+    <div class="ix-row">{modes.map((m: string) => <button class:list={['ix-btn', 'mode', { go: m === 'run' }]} data-m={m}>{names[m]}</button>)}</div>
+  </div>
+  <div class="cols">
+    <svg viewBox="-60 20 760 560" role="img" aria-label="The cone of choices: arrows on the floor, the throttle as the height, cut by two slices">
+      <g class="L0"></g><g class="L1"></g><g class="L2"></g><g class="L3"></g>
+    </svg>
+    <div class="side">
+      <label class="sl gsl">throttle <input class="g" type="range" min="0.1" max="1" step="0.01" value="0.7" /> <b class="gv"></b></label>
+      <label class="sl turn">turn <input class="az" type="range" min="-180" max="180" step="1" value="-20" /></label>
+      <div class="ix-verdict"></div>
+    </div>
+  </div>
+</figure>
+<script>
+  import { FLOOR, BEST, RIGHT, LEFT, INK, KEYS, len } from '../lib/sx';
+  document.querySelectorAll<HTMLElement>('figure.sxsolid').forEach((fig) => {
+    const q = <T extends Element>(s: string) => fig.querySelector<T>(s)!;
+    const LIFT: Record<string, number[][]> = JSON.parse(fig.dataset.lift!);
+    const ns = 'http://www.w3.org/2000/svg', svg = q<SVGSVGElement>('svg'), gIn = q<HTMLInputElement>('.g'), az = q<HTMLInputElement>('.az');
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let mode = fig.dataset.start!, runU = -1, raf = 0, pair = 0;
+    const EL = (24 * Math.PI) / 180, S = 230, CX = 320, CY = 450;
+    const proj = (x: number, y: number, z: number) => { const f = (+az.value * Math.PI) / 180;
+      const a = x * Math.cos(f) - y * Math.sin(f), b = x * Math.sin(f) + y * Math.cos(f);
+      return { X: CX + S * a, Y: CY - S * z * Math.cos(EL) + S * b * Math.sin(EL), depth: b }; };
+    const el = (tag: string, attrs: Record<string, string | number>, parent: Element, text?: string) => { const e = document.createElementNS(ns, tag);
+      Object.entries(attrs).forEach(([k, v]) => e.setAttribute(k, String(v))); if (text) e.textContent = text; parent.appendChild(e); return e; };
+    const circ = (r: number, z: number, n = 96) => Array.from({ length: n + 1 }, (_, i) => { const t = (2 * Math.PI * i) / n; return proj(r * Math.sin(t), r * Math.cos(t), z); });
+    const poly = (p: { X: number; Y: number }[]) => 'M ' + p.map((v) => `${v.X.toFixed(1)} ${v.Y.toFixed(1)}`).join(' L ') + ' Z';
+    const line = (p: { X: number; Y: number }[]) => 'M ' + p.map((v) => `${v.X.toFixed(1)} ${v.Y.toFixed(1)}`).join(' L ');
+    const P3 = (T: number[], g: number) => proj(T[0], T[1], g);
+    const seg = (a: number[], b: number[], cls: string, L: Element) => { const p = proj(a[0], a[1], a[2]), r = proj(b[0], b[1], b[2]); return el('line', { x1: p.X, y1: p.Y, x2: r.X, y2: r.Y, class: cls }, L); };
+    const dot = (v: number[], cls: string, L: Element, r = 7) => { const p = proj(v[0], v[1], v[2]); return el('circle', { cx: p.X, cy: p.Y, r, class: cls }, L); };
+    const lab = (v: number[], s: string, cls: string, L: Element, dx = 12, dy = -10, anchor = 'start') => { const p = proj(v[0], v[1], v[2]); return el('text', { x: p.X + dx, y: p.Y + dy, class: `lab ${cls}`, 'text-anchor': anchor }, L, s); };
+    // pairs of choices inside the solid (piece 4, s4.19-s4.24)
+    const PAIRS = [[[-0.35, 0.3, 0.62], [0.5, -0.2, 0.9]], [[0.1, 0.55, 0.7], [-0.3, -0.45, 0.58]], [[0.6, 0.35, 0.95], [-0.15, -0.1, 0.5]]];
+    const draw = () => {
+      const g = +gIn.value; q('.gv').textContent = `${Math.round(g * 100)} %`;
+      const [L0, L1, L2, L3] = ['.L0', '.L1', '.L2', '.L3'].map((s) => q(s)); [L0, L1, L2, L3].forEach((x) => (x.innerHTML = ''));
+      q<HTMLElement>('.gsl').style.display = mode === 'disc' ? '' : 'none';
+      // the floor: the push plane
+      el('path', { d: poly(circ(1, 0)), class: 'floorc' }, L0);
+      [[-1.15, 0, 1.15, 0], [0, -1.15, 0, 1.15]].forEach(([a, b, c, d]) => seg([a, b, 0], [c, d, 0], 'axl', L0));
+      lab([1.2, 0, 0], 'sideways', 'axt', L0, 0, 4); lab([0, 1.2, 0], 'up', 'axt', L0, 0, 4);
+      const showSolid = mode !== 'disc';
+      const wallLit = ['wall', 'shadow', 'inside', 'wallline', 'run', 'down'].includes(mode);
+      // shadows on the floor
+      if (['wall', 'shadow', 'run', 'down', 'wallline'].includes(mode)) el('path', { d: poly(circ(1, 0)) + ' ' + poly(circ(FLOOR, 0).reverse()), class: 'sh-ring', 'fill-rule': 'evenodd' }, L0);
+      if (mode === 'shadow') { el('path', { d: poly(circ(FLOOR, 0)), class: 'sh-fill' }, L0); }
+      // the cone below the low slice, dashed (imagined)
+      const N = 48;
+      if (showSolid || g < FLOOR) for (let i = 0; i < N; i += 4) { const t = (2 * Math.PI * i) / N; seg([0, 0, 0], [FLOOR * Math.sin(t), FLOOR * Math.cos(t), FLOOR], 'dashc', L1); }
+      if (showSolid) {
+        const quads = Array.from({ length: N }, (_, i) => { const t0 = (2 * Math.PI * i) / N, t1 = (2 * Math.PI * (i + 1)) / N;
+          const Q = [proj(FLOOR * Math.sin(t0), FLOOR * Math.cos(t0), FLOOR), proj(Math.sin(t0), Math.cos(t0), 1), proj(Math.sin(t1), Math.cos(t1), 1), proj(FLOOR * Math.sin(t1), FLOOR * Math.cos(t1), FLOOR)];
+          return { Q, depth: Q.reduce((s, v) => s + v.depth, 0) / 4 }; });
+        quads.sort((a, b) => a.depth - b.depth);
+        quads.forEach((qd) => el('path', { d: poly(qd.Q), class: `wall ${wallLit ? 'lit' : ''} ${qd.depth > 0 ? 'fr' : 'bk'}` }, qd.depth > 0 ? L2 : L1));
+        el('path', { d: poly(circ(FLOOR, FLOOR)), class: 'slice' }, L1);
+        el('path', { d: poly(circ(1, 1)), class: 'slice top' }, L3);
+        el('text', { x: CX - S - 12, y: CY - S * Math.cos(EL) + 4, class: 'lab axt', 'text-anchor': 'end' }, L3, 'full');
+        el('text', { x: CX - S * FLOOR - 12, y: CY - S * FLOOR * Math.cos(EL) + 14, class: 'lab axt', 'text-anchor': 'end' }, L3, '45 %');
+      }
+      // the throttle axis
+      seg([0, 0, 0], [0, 0, 1.18], 'tax', L1); lab([0, 0, 1.18], 'throttle', 'axt th', L3, 8, 4);
+      const v = q<HTMLElement>('.ix-verdict'); v.className = 'ix-verdict';
+      if (mode === 'disc') {
+        el('path', { d: poly(circ(g, g)), class: g < FLOOR - 1e-9 ? 'gdisc dashed' : 'gdisc' }, L3);
+        seg([0, 0, g], [g * Math.sin(0.9), g * Math.cos(0.9), g], 'garrow', L3);
+        for (const h of [0.25, 0.45, 0.7, 1]) if (Math.abs(h - g) > 0.04) el('path', { d: poly(circ(h, h)), class: h < FLOOR ? 'ghost dashed' : 'ghost' }, L1);
+        v.innerHTML = g < FLOOR - 1e-9 ? 'If the throttle could go down to zero, the stacked discs would make a cone, standing on its point. Our throttle can\'t go below 45 %: this part is imagined.'
+          : 'At each height, the allowed arrows fill a disc. It reaches out from the centre as far as the throttle. Stack those discs, each one wider than the one below.';
+      } else if (mode === 'solid') {
+        v.innerHTML = 'Our throttle runs only from 45 % to full: two flat slices across the cone, one low and one high. The allowed choices are the solid between the two slices.';
+      } else if (mode === 'wall') {
+        v.innerHTML = 'The choices our engine can really make: their arrow is exactly as long as the throttle. They sit on the cone\'s wall, between the two slices. Look straight down at that wall, and you see our ring.';
+      } else if (mode === 'shadow') {
+        v.innerHTML = 'Look down at the whole solid, and its shadow is the filled disc. That was the fix that forgot the lowest setting. But up here, the height remembers the lowest setting.';
+      } else if (mode === 'inside') {
+        const T = [0.18, 0.12], h = 0.8; const p = [T[0], T[1], h];
+        seg([0, 0, h], p, 'shortarrow', L3); seg([T[0], T[1], 0], p, 'drop', L3); seg([0, 0, 0], [0, 0, h], 'thr', L3);
+        dot(p, 'redp', L3, 8); lab(p, 'arrow shorter than its throttle', 'red', L3, 14, -6);
+        v.className = 'ix-verdict no';
+        v.innerHTML = 'A point inside the solid, off the wall, has an arrow shorter than its throttle. It pays for more push than it uses. Our engine can\'t do that. Only the wall is real.';
+      } else if (mode === 'line') {
+        const [a, b] = PAIRS[pair % PAIRS.length];
+        seg(a, b, 'okline', L3); dot(a, 'goldp', L3); dot(b, 'goldp', L3);
+        const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2]; dot(m, 'midp', L3, 6);
+        seg([a[0], a[1], 0], a, 'drop', L3); seg([b[0], b[1], 0], b, 'drop', L3);
+        v.className = 'ix-verdict yes';
+        v.innerHTML = 'The halfway point\'s arrow is half of one arrow plus half of the other: tip to tail, never longer than the two lengths averaged. Its throttle is the two throttles, averaged. So the halfway arrow is no longer than the halfway throttle: it\'s in the cone. Any share works the same, and each slice keeps one side of a flat cut. The solid passes the test: it\'s <b>convex</b>. <i>Click again for another pair.</i>';
+      } else if (mode === 'wallline') {
+        const a = [-FLOOR * 1.4 * Math.sin(1.1), -FLOOR * 1.4 * Math.cos(1.1), 0.63], b = [0.63 * Math.sin(1.1), 0.63 * Math.cos(1.1), 0.63];
+        seg(a, b, 'badline', L3); dot(a, 'goldp', L3); dot(b, 'goldp', L3);
+        v.className = 'ix-verdict no';
+        v.innerHTML = 'The wall alone isn\'t convex. Take two points on opposite sides of the cone: the line between them runs through the inside, off the wall. What passes the test is the solid the wall wraps around.';
+      } else if (mode === 'run') {
+        const ring = [RIGHT, LEFT];
+        dot([LEFT[0], LEFT[1], 0], 'redp', L0, 7); lab([LEFT[0], LEFT[1], 0], '94', 'red big', L0, -12, 22, 'end');
+        if (runU >= 0) KEYS.forEach((k) => { const path = LIFT[k], n = Math.max(1, Math.round(runU * (path.length - 1)) + 1);
+          el('path', { d: line(path.slice(0, n).map((p) => proj(p[0], p[1], p[2]))), class: 'lpath', stroke: INK[k] }, L3);
+          const h = path[n - 1]; dot(h, 'lhead', L3, 5.5).setAttribute('fill', INK[k]); });
+        KEYS.forEach((k) => { const s = LIFT[k][0]; dot(s, 'lstart', L3, 5).setAttribute('stroke', INK[k]); });
+        if (runU >= 1) { const p = [RIGHT[0], RIGHT[1], FLOOR]; seg([RIGHT[0], RIGHT[1], 0], p, 'drop', L3); dot(p, 'goldp big', L3, 9); dot([RIGHT[0], RIGHT[1], 0], 'goldp', L3, 7); lab([RIGHT[0], RIGHT[1], 0], '24', 'gold big', L3, 14, 22);
+          v.className = 'ix-verdict yes'; v.innerHTML = '<b>Five starts, one answer, and it sits on the wall.</b> The throttle is at 45 %, and the push is just as strong: a push our engine can make, leaning 57° toward the ship, 24 points. It\'s the push three searches found on the ring. On the ring, the other two stopped at 94.'; }
+        else v.innerHTML = runU >= 0 ? 'The five searches are running.' : 'Each start\'s throttle equals its push. Will the searches stop on the wall, where our engine can really push? Or inside?';
+        void ring;
+      } else if (mode === 'down') {
+        const hiP = [-0.25, 0.4, 0.88], lo = [BEST[0], BEST[1], len(BEST)];
+        const t = (hiP[2] - FLOOR) / (hiP[2] - lo[2]), c = [hiP[0] + t * (lo[0] - hiP[0]), hiP[1] + t * (lo[1] - hiP[1]), FLOOR];
+        seg(c, lo, 'dashline', L3); seg(hiP, c, 'okline', L3);
+        dot(hiP, 'hollow', L3, 7); dot(lo, 'hollow dashedp', L3, 7); lab(lo, '38 %', 'ink', L3, 12, 18);
+        dot(c, 'goldp big', L3, 9);
+        v.className = 'ix-verdict yes';
+        v.innerHTML = 'With no lowest setting, the best choice is the best push on the full disc: 38 %, with the throttle at 38 too (dashed, below the low slice). From any choice with the throttle above 45 %, the line down to it crosses the low slice, and the bill along it stays under a falling string. The crossing point (gold) is allowed and cheaper. So the best choice has its throttle at 45 %.';
+      }
+    };
+    const stopRun = () => { cancelAnimationFrame(raf); runU = -1; };
+    const setMode = (m: string) => { mode = m; fig.querySelectorAll<HTMLElement>('.mode').forEach((o) => o.classList.toggle('on', o.dataset.m === m)); };
+    fig.querySelectorAll<HTMLButtonElement>('.mode').forEach((b) => b.addEventListener('click', () => {
+      const m = b.dataset.m!;
+      if (m === 'line' && mode === 'line') pair++;
+      stopRun(); setMode(m);
+      if (m === 'run') {
+        const done = () => { runU = 1; draw(); };
+        if (reduce) return done();
+        const t0 = performance.now();
+        const tick = (now: number) => { const u = Math.min(1, (now - t0) / 2800); runU = 1 - (1 - u) ** 2; draw(); if (u < 1) raf = requestAnimationFrame(tick); else done(); };
+        runU = 0; raf = requestAnimationFrame(tick); return;
+      }
+      draw();
+    }));
+    gIn.addEventListener('input', () => { stopRun(); setMode('disc'); draw(); });
+    az.addEventListener('input', draw);
+    let drag: { x: number; a: number } | null = null;
+    svg.addEventListener('pointerdown', (e) => { drag = { x: e.clientX, a: +az.value }; svg.setPointerCapture(e.pointerId); });
+    svg.addEventListener('pointermove', (e) => { if (!drag) return; let a = drag.a - (e.clientX - drag.x) * 0.5; a = ((a + 540) % 360) - 180; az.value = String(Math.round(a)); draw(); });
+    svg.addEventListener('pointerup', () => (drag = null));
+    setMode(mode); draw();
+  });
+</script>
+<style>
+  .cols { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 1.4rem; align-items: center; }
+  @media (max-width: 760px) { .cols { grid-template-columns: 1fr; } }
+  svg { width: 100%; height: auto; display: block; touch-action: pan-y; cursor: ew-resize; user-select: none; }
+  .sxsolid :global(.floorc) { fill: rgba(15,18,22,.025); stroke: #c3c9d3; stroke-width: 1.2; stroke-dasharray: 4 6; }
+  .sxsolid :global(.axl) { stroke: #cdd3dc; stroke-width: 1; }
+  .sxsolid :global(.lab) { font: 14px var(--mono); fill: var(--muted); stroke: #f3f5f8; stroke-width: 4px; paint-order: stroke; }
+  .sxsolid :global(.lab.th) { fill: var(--ink); font-style: italic; }
+  .sxsolid :global(.lab.red) { fill: #c2410c; } .sxsolid :global(.lab.gold) { fill: #8a6200; } .sxsolid :global(.lab.ink) { fill: var(--ink); }
+  .sxsolid :global(.lab.big) { font: 600 20px var(--sans); }
+  .sxsolid :global(.dashc) { stroke: #b9c0cb; stroke-width: 1; stroke-dasharray: 3 4; }
+  .sxsolid :global(.wall) { stroke: rgba(31,79,214,.25); stroke-width: .6; }
+  .sxsolid :global(.wall.bk) { fill: rgba(31,79,214,.10); }
+  .sxsolid :global(.wall.fr) { fill: rgba(31,79,214,.14); }
+  .sxsolid :global(.wall.lit.bk) { fill: rgba(226,120,30,.26); stroke: rgba(216,112,28,.4); }
+  .sxsolid :global(.wall.lit.fr) { fill: rgba(226,120,30,.30); stroke: rgba(216,112,28,.45); }
+  .sxsolid :global(.slice) { fill: rgba(31,79,214,.06); stroke: #1f4fd6; stroke-width: 1.6; }
+  .sxsolid :global(.slice.top) { fill: rgba(31,79,214,.04); }
+  .sxsolid :global(.tax) { stroke: var(--ink); stroke-width: 1.4; }
+  .sxsolid :global(.gdisc) { fill: rgba(224,161,0,.18); stroke: #b07a12; stroke-width: 2; }
+  .sxsolid :global(.gdisc.dashed) { fill: rgba(224,161,0,.06); stroke-dasharray: 6 5; }
+  .sxsolid :global(.ghost) { fill: none; stroke: #b9c0cb; stroke-width: 1; }
+  .sxsolid :global(.ghost.dashed) { stroke-dasharray: 4 5; }
+  .sxsolid :global(.garrow) { stroke: #b07a12; stroke-width: 2.6; }
+  .sxsolid :global(.sh-ring) { fill: rgba(226,120,30,.34); stroke: #d8701c; stroke-width: 1.4; }
+  .sxsolid :global(.sh-fill) { fill: rgba(31,79,214,.10); stroke: #9fb2e6; stroke-width: 1.2; }
+  .sxsolid :global(.shortarrow) { stroke: #c2410c; stroke-width: 3; }
+  .sxsolid :global(.thr) { stroke: #0f1216; stroke-width: 3.5; }
+  .sxsolid :global(.drop) { stroke: #6b7480; stroke-width: 1.2; stroke-dasharray: 3 4; }
+  .sxsolid :global(.okline) { stroke: #2f8a4f; stroke-width: 3.5; }
+  .sxsolid :global(.badline) { stroke: #c2410c; stroke-width: 3.5; }
+  .sxsolid :global(.dashline) { stroke: #6b7480; stroke-width: 2; stroke-dasharray: 6 5; }
+  .sxsolid :global(.goldp) { fill: #e0a100; stroke: #fff; stroke-width: 2; }
+  .sxsolid :global(.redp) { fill: #c2410c; stroke: #fff; stroke-width: 2; }
+  .sxsolid :global(.midp) { fill: #2f8a4f; stroke: #fff; stroke-width: 2; }
+  .sxsolid :global(.hollow) { fill: #fff; stroke: #0f1216; stroke-width: 2; }
+  .sxsolid :global(.hollow.dashedp) { stroke-dasharray: 3 3; }
+  .sxsolid :global(.lpath) { fill: none; stroke-width: 2.6; stroke-linejoin: round; }
+  .sxsolid :global(.lhead) { stroke: #fff; stroke-width: 1.6; }
+  .sxsolid :global(.lstart) { fill: #fff; stroke-width: 2.4; }
+  @media (max-width: 600px) { .sxsolid :global(.lab) { font-size: 20px; } .sxsolid :global(.lab.big) { font-size: 26px; } }
+  .sl { display: grid; grid-template-columns: 4.6rem 1fr auto; gap: .7rem; align-items: center; font: .85rem var(--sans); color: var(--ink-2); margin-bottom: .6rem; }
+  .sl b { font: 500 .9rem var(--mono); min-width: 3rem; }
+</style>

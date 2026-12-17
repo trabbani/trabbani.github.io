@@ -1,0 +1,151 @@
+---
+// Interactive (landing series): the five searches from the films' five starts, on the push plane. Each search looks only
+// at the pushes a small step away (its outlined neighbourhood), steps the way the points drop fastest, comes back to a
+// push the engine can make, and stops where no small step lowers the points. The paths are the films' own
+// (data.PATH_DISC, data.PATH_RING). sets: which engines to offer: 'disc' (zero to full), 'ring' (the 45 % lowest
+// setting), 'filled' (piece 4: the ring's hole filled back in, so the disc's paths, ending in the hole).
+import { plane, regionPath } from '../lib/landing';
+import { DATA, WANT, BEST, KEYS, INK, star } from '../lib/sx';
+const { sets = ['disc'], shade = false, title = 'five starts', width = 'wide' } = Astro.props;
+const names: Record<string, string> = { disc: 'Zero to full: the disc', ring: 'A lowest setting: the ring', filled: 'The hole filled in' };
+const P = plane();
+const leanOf: Record<string, string> = { A: '75° away from the ship', B: '35° away from the ship', C: '5° away from the ship', D: '30° toward the ship', E: '75° toward the ship' };
+---
+<figure class:list={['ix', 'sxsearch', `w-${width}`]} data-sets={JSON.stringify(sets)}>
+  <div class="ix-head">
+    <span class="kicker"><span class="int-n">Interactive</span> · {title}</span>
+    <div class="ix-row">
+      {sets.length > 1 && sets.map((s: string, i: number) => <button class:list={['ix-btn', 'set', { on: i === 0 }]} data-s={s}>{names[s]}</button>)}
+      {shade && <label class="ix-toggle"><input type="checkbox" class="shade" /> Shade the disc</label>}
+    </div>
+  </div>
+  <div class="cols">
+    <svg viewBox="0 0 600 600" role="img" aria-label="The push plane with five starting pushes and the paths of their searches">
+      <defs><clipPath id={`sxs-clip-${sets.join('')}`}><path d={regionPath('disc', P)} /></clipPath></defs>
+      <line x1="30" x2="570" y1={P.C} y2={P.C} class="axl" /><line y1="30" y2="570" x1={P.C} x2={P.C} class="axl" />
+      <text x="566" y={P.C + 24} text-anchor="end" class="ax">toward the ship →</text>
+      <text x={P.C + 8} y="42" class="ax">up</text>
+      <image class="shadeimg" x={P.C - P.R} y={P.C - P.R} width={2 * P.R} height={2 * P.R} clip-path={`url(#sxs-clip-${sets.join('')})`} style="display:none" />
+      <path class="s-disc" d={regionPath('disc', P)} />
+      <path class="s-ring" d={regionPath('ring', P)} fill-rule="evenodd" />
+      <path class="s-hole" d={regionPath('hole', P)} />
+      <path class="star" d={star(P.x(WANT[0]), P.y(WANT[1]))} />
+      {DATA.starts.map((s: any) => <line class="sarrow" data-k={s.key} x1={P.C} y1={P.C} x2={P.x(s.push[0])} y2={P.y(s.push[1])} stroke={INK[s.key]} />)}
+      {KEYS.map((k) => <path class="trail" data-k={k} stroke={INK[k]} />)}
+      {KEYS.map((k) => <circle class="nbhd" data-k={k} r="26" />)}
+      {KEYS.map((k) => <circle class="headp" data-k={k} r="8" fill={INK[k]} />)}
+      <g class="ends"></g>
+    </svg>
+    <div class="side">
+      <div class="ix-row starts">
+        <button class="ix-btn st on" data-k="all">All five</button>
+        {KEYS.map((k) => <button class="ix-btn st" data-k={k} style={`--c:${INK[k]}`} aria-label={`The start leaning ${leanOf[k]}`} title={`leaning ${leanOf[k]}`}><i></i></button>)}
+      </div>
+      <button class="ix-btn go run">Run the search</button>
+      <div class="ix-verdict"></div>
+    </div>
+  </div>
+</figure>
+<script>
+  import { plane } from '../lib/landing';
+  import { DATA, BEST, RIGHT, LEFT, KEYS, shadeDisc } from '../lib/sx';
+  document.querySelectorAll<HTMLElement>('figure.sxsearch').forEach((fig) => {
+    const P = plane(), q = <T extends Element>(s: string) => fig.querySelector<T>(s)!;
+    const SETS: string[] = JSON.parse(fig.dataset.sets!);
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let set = SETS[0], pick = 'all', raf = 0, url = '';
+    const paths = () => DATA[set === 'ring' ? 'ring' : 'disc'] as Record<string, number[][]>;
+    const keys = () => (pick === 'all' ? [...KEYS] : [pick]);
+    const ns = 'http://www.w3.org/2000/svg';
+    const ends = q<SVGGElement>('.ends');
+    const badge = (T: number[], text: string, cls: string, dx: number, dy: number, anchor = 'start') => {
+      const c = document.createElementNS(ns, 'circle'); c.setAttribute('cx', String(P.x(T[0]))); c.setAttribute('cy', String(P.y(T[1]))); c.setAttribute('r', '10'); c.setAttribute('class', cls); ends.appendChild(c);
+      const t = document.createElementNS(ns, 'text'); t.setAttribute('x', String(P.x(T[0]) + dx)); t.setAttribute('y', String(P.y(T[1]) + dy)); t.setAttribute('text-anchor', anchor); t.setAttribute('class', `bl ${cls}`); t.textContent = text; ends.appendChild(t);
+    };
+    const show = (u: number) => {
+      KEYS.forEach((k) => {
+        const on = keys().includes(k), path = paths()[k];
+        const n = Math.max(1, Math.round(u * (path.length - 1)) + 1), part = path.slice(0, n);
+        const tr = fig.querySelector<SVGPathElement>(`.trail[data-k="${k}"]`)!, hd = fig.querySelector<SVGCircleElement>(`.headp[data-k="${k}"]`)!, nb = fig.querySelector<SVGCircleElement>(`.nbhd[data-k="${k}"]`)!;
+        tr.style.display = hd.style.display = on ? '' : 'none';
+        nb.style.display = on && u > 0 && u < 1 ? '' : 'none';
+        fig.querySelector<SVGLineElement>(`.sarrow[data-k="${k}"]`)!.style.opacity = on ? (u > 0 ? '.25' : '1') : '.12';
+        tr.setAttribute('d', part.map((p, i) => `${i ? 'L' : 'M'} ${P.pt(p)}`).join(' '));
+        const h = part[part.length - 1];
+        [hd, nb].forEach((c) => { c.setAttribute('cx', String(P.x(h[0]))); c.setAttribute('cy', String(P.y(h[1]))); });
+      });
+    };
+    const verdict = () => {
+      ends.innerHTML = '';
+      const v = q<HTMLElement>('.ix-verdict'), left = pick === 'A' || pick === 'B';
+      if (set === 'disc') {
+        badge(BEST, '38 %, 23 points', 'gold', 14, 30);
+        v.className = 'ix-verdict yes';
+        v.innerHTML = pick === 'all' ? '<b>Five starts, one answer.</b> All five stop at the same push: 38 % of full, leaning 52° from straight up, toward the ship. It costs 23 points, the cheapest push in the whole disc.'
+          : '<b>The same push.</b> This start stops where all five stop: 38 % of full, 52° toward the ship, 23 points.';
+      } else if (set === 'filled') {
+        badge(BEST, '38 %', 'gold', 14, 30);
+        v.className = 'ix-verdict no';
+        v.innerHTML = '<b>Every search agrees again,</b> wherever it starts. But they agree on that disc\'s best push: 38 % of full. That\'s below our lowest setting of 45, in the hole. Our engine can\'t make it.';
+      } else {
+        if (pick === 'all' || !left) badge(RIGHT, '24', 'gold', 16, -10);
+        if (pick === 'all' || left) badge(LEFT, '94', 'red', -16, -10, 'end');
+        if (pick === 'all') { v.className = 'ix-verdict no'; v.innerHTML = '<b>Different starts, different answers:</b> 24 points, and 94, about four times as much. Three stop at 45 %, leaning 57° toward the ship. The two that started leaning farthest from the ship stop at 45 %, leaning 40° away from it.'; }
+        else if (left) { v.className = 'ix-verdict no'; v.innerHTML = '<b>Stuck at 94.</b> This search slid down to the left edge of the hole: 45 %, leaning 40° away from the ship. The cheaper push is on the other side.'; }
+        else { v.className = 'ix-verdict yes'; v.innerHTML = '<b>24 points.</b> This search stops on the hole\'s right edge: 45 %, leaning 57° toward the ship.'; }
+      }
+    };
+    const draw = () => {
+      q<SVGPathElement>('.s-disc').style.display = set === 'ring' ? 'none' : '';
+      q<SVGPathElement>('.s-disc').classList.toggle('pale', set === 'filled');
+      q<SVGPathElement>('.s-ring').style.display = set === 'ring' ? '' : 'none';
+      q<SVGPathElement>('.s-hole').style.display = set === 'disc' ? 'none' : '';
+      q<SVGPathElement>('.s-hole').classList.toggle('outline', set === 'filled');
+      const sh = fig.querySelector<HTMLInputElement>('.shade');
+      q<SVGElement>('.shadeimg').style.display = sh && sh.checked && set === 'disc' ? '' : 'none';
+    };
+    const reset = () => { cancelAnimationFrame(raf); ends.innerHTML = ''; draw(); show(0);
+      const v = q<HTMLElement>('.ix-verdict'); v.className = 'ix-verdict'; v.textContent = 'Press "Run the search". Will all five stop at the same push?'; };
+    const run = () => {
+      reset();
+      const finish = () => { show(1); verdict(); };
+      if (reduce) return finish();
+      const t0 = performance.now(), T = 2800;
+      const tick = (now: number) => { const u = Math.min(1, (now - t0) / T); show(1 - (1 - u) ** 2); if (u < 1) raf = requestAnimationFrame(tick); else finish(); };
+      raf = requestAnimationFrame(tick);
+    };
+    fig.querySelectorAll<HTMLButtonElement>('.set').forEach((b) => b.addEventListener('click', () => { set = b.dataset.s!; fig.querySelectorAll('.set').forEach((o) => o.classList.toggle('on', o === b)); reset(); }));
+    fig.querySelectorAll<HTMLButtonElement>('.st').forEach((b) => b.addEventListener('click', () => { pick = b.dataset.k!; fig.querySelectorAll('.st').forEach((o) => o.classList.toggle('on', o === b)); reset(); }));
+    fig.querySelector<HTMLInputElement>('.shade')?.addEventListener('change', (e) => {
+      if ((e.target as HTMLInputElement).checked && !url) { url = shadeDisc(300); q('.shadeimg').setAttribute('href', url); }
+      draw();
+    });
+    q('.run').addEventListener('click', run);
+    reset();
+  });
+</script>
+<style>
+  .cols { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 1.4rem; align-items: center; }
+  @media (max-width: 760px) { .cols { grid-template-columns: 1fr; } }
+  svg { width: 100%; max-width: 480px; margin: 0 auto; height: auto; display: block; }
+  .axl { stroke: #cdd3dc; stroke-width: 1; }
+  .ax { font: 15px var(--mono); fill: var(--muted); }
+  .s-disc { fill: rgba(31,79,214,.08); stroke: #1f4fd6; stroke-width: 2; }
+  .s-disc.pale { fill: rgba(31,79,214,.05); stroke: #9fb2e6; }
+  .s-ring { fill: rgba(31,79,214,.1); stroke: #1f4fd6; stroke-width: 2; }
+  .s-hole { fill: rgba(194,65,12,.16); stroke: #c2410c; stroke-width: 2; }
+  .s-hole.outline { fill: rgba(194,65,12,.05); stroke-dasharray: 7 6; }
+  .star { fill: #e0a100; stroke: #8a6200; stroke-width: 1.2; }
+  .sarrow { stroke-width: 3.2; transition: opacity .3s; }
+  .trail { fill: none; stroke-width: 3; stroke-linejoin: round; opacity: .9; }
+  .nbhd { fill: none; stroke: var(--ink); stroke-width: 1.2; stroke-dasharray: 3 4; opacity: .5; }
+  .headp { stroke: #fff; stroke-width: 2; }
+  .ends :global(circle.gold) { fill: #e0a100; stroke: #fff; stroke-width: 2.5; }
+  .ends :global(circle.red) { fill: #c2410c; stroke: #fff; stroke-width: 2.5; }
+  .ends :global(.bl) { font: 600 21px var(--sans); stroke: #fff; stroke-width: 5px; paint-order: stroke; }
+  .ends :global(.bl.gold) { fill: #8a6200; } .ends :global(.bl.red) { fill: #c2410c; }
+  .starts { margin-bottom: .7rem; }
+  .st i { display: inline-block; width: .75rem; height: .75rem; border-radius: 50%; background: var(--c); vertical-align: -.05rem; }
+  .run { margin-bottom: .2rem; }
+  @media (max-width: 600px) { .ax { font-size: 24px; } .ends :global(.bl) { font-size: 28px; } }
+</style>

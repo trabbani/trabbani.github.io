@@ -1,242 +1,129 @@
 ---
-title: Which pushes can a landing rocket use?
-date: 2026-12-16T23:00:00Z
-dek: Convex sets, and the one extra dimension that makes a non-convex landing problem convex.
-summary: A rocket engine can't throttle below a lowest setting, so the pushes a landing booster can make form a ring, and the ring isn't convex. One new number, the push we pay for, turns the ring into the wall of a convex cone, where every start ends at the same answer, one the engine can really make.
+title: Which push should the engine make?
+date: 2026-12-17T22:00:00Z
+dek: "Part 1 of the landing problem: one moment of a made-up landing, and why the best push is shorter than the target push."
+summary: At one moment of a made-up landing, the best push is shorter than the target push. The target push misses nothing but burns 28 points of fuel; a shorter push that misses a little costs 23. A small miss costs little, because it's counted times itself, and every bit of push burns fuel.
 status: wip
 topic: convex-optimization
 series: landing
 part: 1
-minutes: 17.6824
-youtube: c8EPuMJhWls
+minutes: 6.2182
+youtube: Y0uouM4iz5I
 poster: /posters/which-pushes-can-a-landing-rocket-use.jpg
 ---
 import Plate from '../../components/Plate.astro';
-import Definition from '../../components/Definition.astro';
 import Takeaway from '../../components/Takeaway.astro';
+import Definition from '../../components/Definition.astro';
 import Stats from '../../components/Stats.astro';
 import PushPlane from '../../components/PushPlane.astro';
-import ConvexTest from '../../components/ConvexTest.astro';
-import LandingAgent from '../../components/LandingAgent.astro';
-import LiftCone from '../../components/LiftCone.astro';
+import SxBill from '../../components/SxBill.astro';
+import SxCutWalk from '../../components/SxCutWalk.astro';
+import SxLaptop from '../../components/SxLaptop.astro';
 
-A rocket booster, its job done, falls back toward a landing ship floating out at sea. This post follows the film above: from one moment of that landing to convex sets, the test for them, and a trick that makes a landing problem convex. Every number here is one the film says, and every figure is drawn from the film's own numbers.
+<Takeaway label="The claim">At one moment of a made-up landing, the best push is shorter than the target push. The target push misses nothing, but it burns 28 points of fuel. The agent's push, 38 % of full, leaning 52° from straight up toward the ship, misses a little and costs 23. A small miss costs little, because it's counted times itself, and every bit of push burns fuel.</Takeaway>
 
-<Plate src="/art/which-pushes-can-a-landing-rocket-use/descent.jpg" alt="A rocket booster falling through a dusk sky, a small lit ship far below on the sea" caption="A booster falls back toward a landing ship floating out at sea." />
+This post follows the film above, part 1 of the landing problem. The toy's numbers are made up, as the film says. Every number here is one the film says, and every figure is drawn from them.
 
-## The landing
+## The want
 
-SpaceX lands these boosters, and then flies them again [1, 11]. To land, the booster brakes with its engine, and a computer on board plans the landing [1]. The plan should be the best one, and it has to be ready in a fraction of a second [1]. So the search for that plan can't stop at a wrong answer. A worse plan can use up the fuel before the booster touches down [1].
+A rocket booster has done its job. Now it falls back toward a ship, far out at sea. SpaceX lands these boosters on the ship, and then flies them again [1, 2].
 
-What makes a search safe to trust? A big part of the answer is shape: the shape of what the engine is allowed to do. The shape we want has a name: a **convex set**.
+<Plate src="/art/which-pushes-can-a-landing-rocket-use/descent.jpg" alt="A rocket booster falling through a dusk sky, a small lit ship far below on the sea" caption="A booster falls back toward a ship, far out at sea." />
 
-Our question: which pushes can a landing rocket use?
+To land, the booster brakes with its own engine. A computer on board plans the landing [1]. That plan has to be ready in a fraction of a second. And a plan that isn't the best one can use up the fuel before the booster touches down [1].
 
-<Plate src="/art/which-pushes-can-a-landing-rocket-use/ship.jpg" alt="A landing ship on a rough sea at sunset, its deck lit" caption="The landing ship. The booster brakes with its engine, and a computer on board plans the landing." />
+<Plate src="/art/which-pushes-can-a-landing-rocket-use/burn.jpg" alt="Close on a booster's engine firing just above a landing ship's deck at sunset" caption="To land, the booster brakes with its own engine." />
 
-## The allowed set
+So how does a computer find the best plan that fast, and know it's the best?
 
-Let's look at one moment of the landing. At that moment, the engine gives the booster a push. We draw the push as an arrow. The arrow points where the push points. Its length is how hard it pushes. Full length is the engine's full push.
+## One moment, one push
 
-To keep the picture simple, we'll let the arrow point any way at all, as if the booster could turn freely. Now mark the tip of every arrow the engine can make. All those tips together are the **allowed set**.
+Start with a small, made-up version: one moment of the landing, and one question. Which push should the engine make?
 
-Start with an easy, made-up engine: it can throttle all the way from zero to full. Its arrows can be any length from zero up to full, pointing any way. Their tips fill a whole disc.
+At that moment, the engine gives the booster a push. We draw the push as an arrow. The arrow points where the push points. Its length is how hard the engine pushes.
 
-<PushPlane full sets={[{ kind: 'disc', tone: 'push' }]} arrows={[{ T: [0.253571, 0.543785], label: '60 %' }]} points={[{ T: [0.85, 0.75], color: '#c2410c', label: 'too strong', dx: -12, dy: -14, anchor: 'end' }]} caption="The push plane. One push as an arrow (60 % of full); the easy engine's allowed set, a whole disc. A point outside it is too strong." />
+Our made-up engine can throttle anywhere from zero up to full push. To keep it simple, the booster can turn freely, so the arrow can point any way. So the arrows fill a whole disc. Every point in the disc is a push this engine can make.
 
-Every point in the disc is a push the engine can make. Every point outside it is too strong. So choosing a push means choosing a point in this set. Soon we'll give every push a cost. First, the shape.
+<PushPlane full sets={[{ kind: 'disc', tone: 'push' }]} star caption="The push plane. Every point in the disc is a push the made-up engine can make, from zero up to full. The star is the target push." />
 
-## The convex-set test
+## The target push, and the bill
 
-Here's the test for the shape. Pick any two points in the set. Draw the straight line between them. If every point on that line is in the set too, for every pair you could pick, the set is convex.
+To stay exactly on track for the ship, this moment calls for one push: fifty percent of full push sideways, toward the ship, and twenty-five percent up. Call it the **target push**. But any push also burns fuel, and the booster carries only so much.
 
-<Definition term="Convex set">
+We'll score every push in points, and fewer is better. A full push burns 50 points of fuel, and half a push burns half as much. The target push's arrow runs straight from tail to tip, so it's shorter than going sideways and then up. It's 56 % of full, so it burns 28 points of fuel.
 
-A set is **convex** if, for any two points in it, every point on the straight line between them is in the set too.
+Any other push drifts off track, and that costs points too. Miss the target push sideways by ten percent of full push, and it costs one point. Miss by twenty percent, and it costs four. Miss by thirty percent, and it costs nine.
 
-</Definition>
+<Stats items={[{ value: '1', unit: 'pt', label: 'miss 10 % · 1 × 1' }, { value: '4', unit: 'pts', label: 'miss 20 % · 2 × 2' }, { value: '9', unit: 'pts', label: 'miss 30 % · 3 × 3' }]} />
 
-For two pushes, the points on that line are blends of the two: sliding from one arrow's tip to the other's. In symbols: take two allowed points, $x$ and $y$, in the set $C$, and a number $\theta$ between zero and one. The blend must be allowed too:
+Count the miss in tens of percent, and its points are the miss times itself. In our toy, a miss in the up part costs ten times as much. The up push is what slows the booster's fall.
 
-$$
-\begin{gathered} \theta x + (1 - \theta)\, y \in C \\ \text{for all } x, y \in C,\ \ 0 \le \theta \le 1 \end{gathered} \tag{1}
-$$
+<Definition term="The bill">
 
-At $\theta = 1$ it's $x$, at $\theta = 0$ it's $y$, and in between it slides along the line [9].
-
-Try it on the film's sets. The disc passes: any two points, and the line between them stays inside. A slab passes too: say a rule keeps the sideways push within 30 % either way; the line between any two points in it stays between its two walls. So does a half-plane: everything on one side of one straight line, like a rule that the push never points down.
-
-Now, shapes that fail. A ring, a disc with a hole in the middle: pick two points on opposite sides of the hole, and the line between them crosses the hole. A crescent fails: the line between its two tips cuts across the bite. Two separate blobs fail: the line from one to the other crosses the gap. One bad pair is enough to fail. To pass, every pair must pass.
-
-<ConvexTest kinds={['disc', 'slab', 'half', 'ring', 'crescent', 'blobs']} start="disc" />
-
-## Two rules at once
-
-A real landing has more than one rule, and every push must obey all of them at once. Say the push must stay in the disc, and also tilt at most 60 degrees from straight up. The tilt rule alone is a wedge, and the wedge passes the test. Obeying both means being in the overlap: a slice of the disc.
-
-<PushPlane sets={[{ kind: 'wedge', tone: 'pale' }, { kind: 'disc', tone: 'pale' }, { kind: 'slice', tone: 'ok' }]} caption="The disc, the wedge (at most 60 degrees from straight up) and their overlap, a slice of the disc." />
-
-Is the slice convex? Pick two points in it. Both are in the disc, so the line between them is in the disc. Both are in the wedge, so the line is in the wedge too. So the line is in the overlap.
-
-That works for any convex sets: **the overlap of convex sets is convex** [9]. So rules joined by "and" keep the shape convex.
-
-<ConvexTest kinds={['disc', 'wedge', 'slice']} start="slice" title="two rules at once" />
-
-## Start anywhere
-
-Now, the cost. Back to the easy engine's disc, without the tilt rule, and say the rest of the plan is already fixed. Only this moment's push is left to choose.
-
-To stay exactly on target for the ship, this moment calls for a push of 50 % sideways, toward the ship, and 25 % up. Call it the **target push**. Any other push drifts off target, and that costs points. In our toy, missing the up part costs 10 times more than missing the sideways part, because up and down decides how hard we land. And every push burns fuel: 50 points for a full push, and less for a weaker one.
-
-Add the two, and every point in the disc gets a cost: fuel, plus 100 times the misses squared, with the up miss counted 10 times. For a push $T$ = (sideways $s$, up $u$), as fractions of full push, in points:
-
-$$
-\begin{aligned} \text{cost}(T) &= 50\,\|T\| \\ &\quad + 100\,\big[(s - 0.50)^2 \\ &\qquad\quad + 10\,(u - 0.25)^2\big] \end{aligned} \tag{2}
-$$
-
-where $\|T\|$ is the arrow's length. Seen from above, the cost is a bowl: loops of equal cost around one lowest point. The lowest point isn't the target push. It's a shorter push: a little off target, but it saves fuel. And the bowl is convex too, in its own way: a straight line between two points on its surface never dips below the bowl.
-
-<PushPlane sets={[{ kind: 'disc', tone: 'push' }]} loops star points={[{ T: [0.302477, 0.234675], color: '#0f1216', fill: '#fff', label: 'lowest point', dx: -12, dy: 26, anchor: 'end' }]} caption="The cost seen from above, drawn exactly from equation 2: loops of equal cost around one lowest point, a shorter push than the target." />
-
-Where should a search start? We don't know. So let's start from five places, some on the left and some on the right. Each search is gradient descent with one extra move: step downhill, and if the step leaves the set, come back to the nearest allowed point. The engineer hands the five searches to an AI agent: *start from these five pushes; take small steps, each one allowed, each one cheaper; tell me where each one stops.* Run it on the disc.
-
-<LandingAgent />
-
-All five stopped at the same push: 38 % of full, tilted 52 degrees right of straight up. The cost is 23 points. Five starts, one answer.
-
-That's not luck. Suppose a search stopped at a point where no small allowed step is cheaper, but somewhere in the disc there was a cheaper point. The disc is convex, so the straight line to that cheaper point is allowed all the way. The cost is a bowl, so along that line the cost starts falling right away. So one small step along it would be allowed and cheaper, and the search would not have stopped.
-
-<Takeaway>On a convex problem, a convex cost on a convex set, a point where no small step helps is the best point anywhere.</Takeaway>
-
-And this bowl has just one lowest point, so every start finds that same one [9]. We don't know where to start, and on a convex problem we don't need to. Wherever we start, the steps downhill end at the best answer.
-
-## The real engine
-
-<Plate src="/art/which-pushes-can-a-landing-rocket-use/burn.jpg" alt="Close-up of a booster's legs and engine flame just above a landing ship's deck, spray and a sunset sky" caption="Once lit, a rocket engine can't throttle all the way down to zero." />
-
-But real engines have a catch. Once lit, they can't throttle all the way down to zero. They have a lowest setting [3]. Real figures differ from engine to engine. In our toy, we'll put the lowest setting at 45 % of full.
-
-That lowest setting matters. SpaceX's landing engineer has written that for large rocket engines, throttling down to a hover is hard and wasteful, and that a Falcon 9 booster must reach zero speed at exactly zero height. Stop too high, and it starts going back up [1].
-
-So in our toy, every arrow shorter than 45 % is gone. The disc gets a hole. It's a ring. And look where our answer was: 38 %. It's in the hole. This engine can't make it.
-
-<PushPlane sets={[{ kind: 'ring', tone: 'push' }, { kind: 'hole', tone: 'hole' }]} segments={[{ a: [-0.389711, 0.225], b: [0.389711, 0.225], color: '#c2410c' }]} points={[{ T: [-0.389711, 0.225], color: '#b07a12', label: '45 %, 60° left', dx: -12, dy: -12, anchor: 'end' }, { T: [0.389711, 0.225], color: '#b07a12', label: '45 %, 60° right', dx: 12, dy: -12 }, { T: [0, 0.225], color: '#c2410c', fill: '#fff', r: 5, label: 'halfway', dx: 0, dy: -14, anchor: 'middle' }, { T: [0.302477, 0.234675], color: '#0f1216', fill: '#fff', r: 5.5, label: 'old answer, 38 %', at: [0, -0.13] }]} caption="The toy engine's ring: the hole (shaded red) is every push weaker than 45 %. The old answer is in the hole. Two pushes at 45 %, 60 degrees left and right: halfway between their tips is a push straight up, only half the lowest setting." />
-
-The ring fails the test. Take two pushes at 45 %, one tilted 60 degrees left and one 60 degrees right. Halfway between their tips is a push straight up, only half the lowest setting. It's in the hole. Try it below: drag the pair, or slide θ.
-
-<ConvexTest kinds={['ring', 'pair']} start="pair" title="the ring fails" />
-
-Now run the same five starts on the ring. Switch the agent above to **The ring**: same five starts, same small steps, but now every step must stay in the ring. Three stopped at a push of 45 %, tilted 57 degrees to the right, for 24 points. Two stopped at 45 %, tilted 40 degrees to the left, for 94 points. From both places, no small step is cheaper.
-
-<PushPlane sets={[{ kind: 'ring', tone: 'push' }, { kind: 'hole', tone: 'hole' }]} paths="ring" points={[{ T: [0.379209, 0.242282], color: '#0f1216', fill: '#0f1216', r: 6, label: '24 points', dx: 14, dy: -16 }, { T: [-0.290869, 0.343359], color: '#0f1216', fill: '#0f1216', r: 6, label: '94 points', dx: -14, dy: -12, anchor: 'end' }]} caption="The five searches on the ring, from the film's data: A and B end on the hole's left edge, C, D and E on its right edge." />
-
-Different starts, different answers. And the answer on the left costs about four times as much.
-
-<Stats items={[{ value: '24', unit: 'pts', label: 'C, D, E · 57° right', best: true }, { value: '94', unit: 'pts', label: 'A, B · 40° left' }]} />
-
-The two searches that started on the left slid down to the left edge of the hole. The cheaper answer is on the other side. The straight way there crosses the hole, so it isn't allowed. The way around, along the hole's edge, first climbs to pushes that cost more. A search that only takes cheaper steps never goes that way.
-
-Our argument breaks at one step: the straight line to the cheaper point is no longer allowed. And a real plan chooses a push for many moments of the descent: many more numbers, and the same danger of a search getting stuck.
-
-## One dimension up
-
-Here's a tempting fix: fill the hole back in.
-
-<Definition term="Convex hull">
-
-The smallest convex set that contains a shape is called its **convex hull**.
+A push's **bill**, its total points, has three parts: its fuel, plus its sideways miss times itself, plus ten times its up miss times itself.
 
 </Definition>
 
-The hull of the ring is the whole disc [9]. The disc is convex, so the search is safe again, and every start agrees. But they agree on the push we found first: 38 %. It's in the hole, and the engine can't make it. Filling the hole made the problem easy by forgetting the rule.
+So which push would you choose at this moment? Try it: drag the arrow.
 
-<PushPlane sets={[{ kind: 'disc', tone: 'pale' }, { kind: 'hole', tone: 'hole' }]} points={[{ T: [0.302477, 0.234675], color: '#0f1216', fill: '#fff', r: 6, label: '38 %: the engine can\'t make it', at: [0, 0.62] }]} caption="The ring's convex hull is the whole disc. Every start agrees again, on a push inside the hole." />
+<SxBill />
 
-We want both: a convex set, and the 45 % floor still kept. Here is the trick that works. Add one new number to every choice. We'll call it **gamma** ($\gamma$). Gamma is the push we pay for: we pay fuel on gamma, not on the arrow. And gamma has the engine's limits: at least 45 %, at most full. One rule ties gamma to the arrow, $T$: the length of $T$ can be no more than gamma.
+## The guess, and the agent
+
+The engineer takes the problem to his AI agent. Press the button to replay the exchange, word for word from the film.
+
+<SxLaptop pic="arrow" you="One push, up to full, in any direction. A full push burns fifty points of fuel, a weaker one less, in proportion. I want fifty percent sideways toward the ship, and twenty-five up. A sideways miss costs the miss times itself, in tens of percent. An up miss costs ten times that. Which push costs the fewest points?" agent={["Push at thirty-eight percent of full, leaning fifty-two degrees from straight up, toward the ship. That costs twenty-three points."]} />
+
+Most of you probably chose the target push. It misses nothing, but it burns 28 points of fuel. The agent's push is shorter, and it misses the target push a little. Yet it costs 23 points, about five fewer.
+
+<Stats items={[{ value: '28', unit: 'pts', label: 'the target push · 56 %' }, { value: '23', unit: 'pts', label: "the agent's push · 38 %", best: true }]} />
+
+## Why a push that misses wins
+
+Why does a push that misses win? An up miss costs ten times as much. So keep the up part at twenty-five percent, and cut only the sideways part. Step through the cuts:
+
+<SxCutWalk />
+
+Each cut saves about four points of fuel. But each cut adds more miss than the one before: one point, then three more, then five more. The third cut adds five points of miss, and saves only four of fuel. So the best of these is thirty percent sideways, at 24 points.
+
+The agent's push has that same sideways part, thirty percent. It also gives up a little of the up part, which saves more fuel than it costs. Its whole length is 38 %, and it costs 23.
+
+## The whole picture
+
+But we only tried pushes along one line. Could a push in some other direction be cheaper still?
+
+To check, work out the bill for pushes all over the disc, and shade it. Darker means fewer points (tick **Shade the disc** in Interactive 1). Think of the points as height. Then the shading makes a bowl, with one lowest spot.
+
+<PushPlane sets={[{ kind: 'disc', tone: 'push' }]} loops star points={[{ T: [0.302477, 0.234675], color: '#0f1216', fill: '#fff', label: '38 %, 23 points', dx: -12, dy: 30, anchor: 'end' }]} caption="The bowl seen from above: loops of equal points around one lowest spot, drawn from the film's bill. The lowest spot is the agent's push." />
+
+The lowest spot is the agent's push: 38 %, 23 points. No push we shaded beats it.
+
+<Takeaway>So the best push here is shorter than the target push. A small miss costs little, because it's counted times itself, and every bit of push burns fuel.</Takeaway>
+
+But a real landing needs a push for every moment, far too many to shade, so a computer searches. Can it trust where the search stops? That is [part 2](/posts/can-a-search-be-trusted/).
+
+## Side road: the bill, written out
+
+For a push of length $\ell$ (a fraction of full push), with a sideways miss $m_s$ and an up miss $m_u$, both counted in tens of percent:
 
 $$
-\begin{aligned} \|T\| &\le \gamma, \qquad 0.45 \le \gamma \le 1 \\ \text{cost} &= 50\,\gamma \\ &\quad + 100\,\big[(s - 0.50)^2 \\ &\qquad\quad + 10\,(u - 0.25)^2\big] \end{aligned} \tag{3}
+\text{bill} = \underbrace{50\,\ell}_{\text{fuel}} + m_s^{2} + 10\,m_u^{2} \tag{1}
 $$
 
-For our toy engine, the arrow's length and the push we pay for are the same thing. Here we loosen "the same" to "no longer than". That loosening is the trick.
+The target push has $\ell = 0.56$ and misses nothing: $50 \times 0.56 = 28$ points. The walk keeps the up part at 25 % and cuts the sideways part:
 
-Each choice is now three numbers: the push sideways, the push up, and gamma. So we draw it in three dimensions, with gamma as the height. At height gamma, the allowed arrows fill a disc whose radius is gamma. Stack those discs, each one wider than the one below. Together they make a cone, standing on its point. Gamma must be at least 45 % and at most full: two flat slices across the cone, one low and one high.
+| sideways | fuel | miss | bill |
+|---|---|---|---|
+| 50 % | 28 | $0^2 = 0$ | 28 |
+| 40 % | 24 | $1^2 = 1$ | 25 |
+| 30 % | 20 | $2^2 = 4$ | 24 |
+| 20 % | 16 | $3^2 = 9$ | 25 |
 
-<LiftCone />
-
-Is the cone convex? Blend two points in it. The blended arrow is never longer than the blend of the two arrows' lengths: put the two shrunken arrows tip to tail, and the straight line from start to finish is never longer than the bent path. Each of those lengths is at most its own gamma, so the blended arrow is at most the blended gamma, which is the blend's height. The blend is in the cone. The cone passes [9]. Each slice keeps one side of a flat cut, and a half-space passes too. The solid is the overlap of the cone and those two sides, so it's convex.
-
-Now find the pushes our toy engine can really make. For those, the arrow is exactly as long as gamma, so they sit on the cone's **wall**, between the two slices. Look straight down at that wall from above, and you see our ring. The whole solid's shadow is the filled disc. A shadow of a convex set is always convex [9].
-
-But up here, the height remembers the floor. A point inside the solid, off the wall, has an arrow shorter than gamma: it pays for more push than it uses. Our toy engine can't do that: its push is exactly what it pays for. Only the wall is real.
-
-The wall itself isn't convex, and neither is its shadow, the ring. What's convex is the solid the wall wraps around. One dimension up, the ring became the wall of a convex solid.
-
-## Lossless
-
-Now run the search in three dimensions: press **Run the five starts** above. The cost is the same target cost, plus fuel paid on gamma. Same five starts, each with gamma set to its arrow's length. All five stopped at the same place: gamma at 45 %, and the arrow just as long, tilted 57 degrees to the right. The cost is 24 points.
-
-<Stats items={[{ value: '23', unit: 'pts', label: 'Disc · in the hole' }, { value: '24', unit: 'pts', label: 'Ring · C, D, E' }, { value: '94', unit: 'pts', label: 'Ring · A, B' }, { value: '24', unit: 'pts', label: 'Lift · all five', best: true }]} />
-
-Five starts, one answer again. The solid is convex, and so is the cost, and here it has a single best point. And the answer sits on the wall: the arrow is exactly as long as gamma. It's a push the engine can really make. It's the cheaper of the ring's two answers, the one that two of our searches missed. And no real push can beat it: every real push is in the solid, on its wall, at the same cost as before.
-
-Why on the wall? Fuel is paid on gamma, so the search lowers gamma as far as the target cost lets it. Here that's all the way to the floor, 45 %, since even the easy engine's answer, 38 %, was below it. Then the best arrow no longer than that sits on the rim, because the target push, at 56 %, lies outside it.
-
-<Definition term="Lossless convexification">
-
-When the answer of the loosened problem is a real push, the loosening lost nothing. That's called **lossless convexification** [3, 4].
-
-</Definition>
-
-Our toy is one moment, and we chose its numbers so this works. Take a single moment that calls for a push weaker than the floor, and the answer would sit off the wall.
-
-<Plate src="/art/which-pushes-can-a-landing-rocket-use/mars.jpg" alt="A lander descending on its engine plumes over a red desert at dusk" caption="Powered landing on Mars: the problem Açıkmeşe and Ploen posed this way in 2007." />
-
-What was proved is about the whole landing. In 2007, Behçet Açıkmeşe and Scott Ploen, at NASA's Jet Propulsion Laboratory, posed powered landing on Mars this way [2]. They proved that, for the landing problem they posed and under conditions they state, the best plan of the loosened problem is also a best plan for the real engine [2, 3]. So a computer can solve the convex problem, and trust that its plan is the best one for the problem posed, and, under those conditions, one the engine can fly.
-
-## The names, and the picture to keep
-
-Let's name the shapes we met.
-
-- **Norm** is the mathematicians' word for an arrow's length. The disc is a **norm ball**: every arrow no longer than a fixed length.
-- The half-plane is a **half-space**: one side of one flat cut. The slab and the wedge are overlaps of two of them.
-- The cone is the **second-order cone**, nicknamed the ice-cream cone: every arrow no longer than its height [9].
-
-<Definition term="Second-order cone program">
-
-A problem whose rules and cost can be written with cones like this one is a **second-order cone program**. Solvers find its best answer to any accuracy we ask, with a known bound on the number of steps [2, 3].
-
-</Definition>
-
-<Plate src="/art/which-pushes-can-a-landing-rocket-use/testrocket.jpg" alt="A small test rocket hovering on its flame over a desert pad at dusk" caption="A test rocket over a desert pad. In 2013, JPL's guidance software flew on board the Xombie test rocket." />
-
-In 2013, JPL's guidance software flew on board the Xombie test rocket, in tests with Masten Space Systems. It planned a divert of about 800 meters to a new landing spot in about a tenth of a second, and flew it [5, 6, 7].
-
-A survey of the field in 2021 notes that SpaceX's own landing method isn't public [10]. What Lars Blackmore, then its principal rocket landing engineer, wrote in 2016 is that SpaceX solves convex optimization on board, with flight code generated by CVXGEN, from Stephen Boyd's group at Stanford [1, 8, 12].
-
-So, which pushes can a landing rocket use? In our toy, only the ring. And the ring isn't convex. One picture to keep: two allowed points, the straight line between them, and every point on it allowed.
-
-<PushPlane sets={[{ kind: 'disc', tone: 'push' }]} segments={[{ a: [-0.5, 0.3], b: [0.4, -0.5], color: '#2f8a4f' }]} points={[{ T: [-0.5, 0.3], color: '#b07a12', label: 'x' }, { T: [0.4, -0.5], color: '#b07a12', label: 'y' }]} size={340} caption="The picture to keep: two allowed points, the straight line between them, and every point on it allowed." />
-
-<Takeaway>When that test passes and the cost is a convex bowl, we don't need to know where to start. Every start ends at the best answer. When it fails, look for a lift: one new number, where the set becomes convex and the answer stays real.</Takeaway>
-
-The ladder of convex sets so far has three steps: straight-line rules, a bowl kept under a limit, and cones like this one. Which costs are bowls, which sets are convex, and how to make one convex without changing the answer: those are the questions of convex optimization, and the next parts of this series take them up.
-
-<Plate src="/art/which-pushes-can-a-landing-rocket-use/landing.jpg" alt="A booster standing on a landing ship at sea, legs out, the sun low on the horizon" caption="The booster on the ship, legs out." />
+Each cut saves about 4 of fuel, while the miss grows by $1 - 0 = 1$, then $4 - 1 = 3$, then $9 - 4 = 5$. Counted times itself, a miss costs little while it is small, and more with each step. The third cut adds 5 and saves only 4, so the walk's best is 30 % sideways at 24. The agent's push keeps that 30 % and gives up a little of the up part: 38 % of full, 23 points.
 
 ## Sources
 
-The toy's numbers (the 45 % floor, the pushes, the costs, the five starts) are made up to show the shapes; they are not real-engine figures. Every factual claim above comes from these public sources.
+The toy's numbers (the pushes, the points, the miss rule) are made up, and the film says so. The claims about real boosters come from these public sources.
 
-1. Lars Blackmore, "Autonomous Precision Landing of Space Rockets", *The Bridge* (National Academy of Engineering), Winter 2016, 46(4):15–20. [Frontiers of Engineering reprint](https://nap.nationalacademies.org/read/23659/chapter/10).
-2. Behçet Açıkmeşe and Scott R. Ploen, "Convex Programming Approach to Powered Descent Guidance for Mars Landing", *Journal of Guidance, Control, and Dynamics* 30(5):1353–1366, 2007. [doi:10.2514/1.27553](https://doi.org/10.2514/1.27553).
-3. Lars Blackmore, Behçet Açıkmeşe and Daniel P. Scharf, "Minimum-Landing-Error Powered-Descent Guidance for Mars Landing Using Convex Optimization", *JGCD* 33(4):1161–1171, 2010. [doi:10.2514/1.47202](https://doi.org/10.2514/1.47202).
-4. Behçet Açıkmeşe, John M. Carson III and Lars Blackmore, "Lossless Convexification of Nonconvex Control Bound and Pointing Constraints of the Soft Landing Optimal Control Problem", *IEEE Transactions on Control Systems Technology* 21(6):2104–2113, 2013. [doi:10.1109/TCST.2012.2237346](https://doi.org/10.1109/TCST.2012.2237346).
-5. NASA JPL news, "JPL, Masten Testing New Precision Landing Software", 2013. [jpl.nasa.gov](https://www.jpl.nasa.gov/news/jpl-masten-testing-new-precision-landing-software/).
-6. D. P. Scharf et al., "ADAPT demonstrations of onboard large-divert guidance with a VTVL rocket", IEEE Aerospace Conference, 2014. [doi:10.1109/AERO.2014.6836462](https://doi.org/10.1109/AERO.2014.6836462).
-7. D. P. Scharf, B. Açıkmeşe, D. Dueri, J. Benito and J. Casoliva, "Implementation and Experimental Demonstration of Onboard Powered-Descent Guidance", *JGCD* 40(2):213–229, 2017. [doi:10.2514/1.G000399](https://doi.org/10.2514/1.G000399).
-8. Stanford Electrical Engineering news, "Stephen Boyd's CVXGEN software helps guide SpaceX Falcon", 2021. [ee.stanford.edu](https://ee.stanford.edu/news/2021/jan/stephen-boyd-cvxgen-guides-spacex-falcon).
-9. Stephen Boyd and Lieven Vandenberghe, *Convex Optimization*, Cambridge University Press, 2004 (§2.1.4, §2.2.3, §2.3, §4.2.2). [Free online](https://web.stanford.edu/~boyd/cvxbook/).
-10. D. Malyuta, T. P. Reynolds, M. Szmuk, T. Lew, R. Bonalli, M. Pavone and B. Açıkmeşe, "Convex Optimization for Trajectory Generation", 2021. [arXiv:2106.09125](https://arxiv.org/abs/2106.09125).
-11. SpaceX, Falcon 9. [spacex.com](https://www.spacex.com/vehicles/falcon-9/).
-12. J. Mattingley and S. Boyd, "CVXGEN: A code generator for embedded convex optimization", *Optimization and Engineering* 13(1):1–27, 2012. [doi:10.1007/s11081-011-9176-9](https://doi.org/10.1007/s11081-011-9176-9).
+1. Lars Blackmore, "Autonomous Precision Landing of Space Rockets", *The Bridge* (National Academy of Engineering), Winter 2016, 46(4):15–20 (author: principal rocket landing engineer at SpaceX). [Frontiers of Engineering reprint](https://nap.nationalacademies.org/read/23659/chapter/10).
+2. SpaceX, Falcon 9. [spacex.com](https://www.spacex.com/vehicles/falcon-9/).

@@ -1,0 +1,73 @@
+---
+// Interactive (landing series, piece 2 s2.11-s2.29, and piece 5 s5.10): why a search can't stop anywhere but the best
+// push, step by step, in the films' words. Side view along the straight line from an imagined stop (dashed) to an
+// imagined cheaper push (dashed): the bill stays under the string, the string slopes down, so the first small step is
+// cheaper, and the imagined stop is struck. The curve is the film's bill along one line in the disc, drawn with no
+// numbers (it is a picture of an imagined case, as in the film).
+const { steps, title = 'suppose a search stopped', cheapLabel = 'a cheaper push', width = 'wide' } = Astro.props;
+---
+<figure class:list={['ix', 'sxproof', `w-${width}`]} data-steps={JSON.stringify(steps)}>
+  <div class="ix-head">
+    <span class="kicker"><span class="int-n">Interactive</span> · {title}</span>
+    <div class="ix-row"><button class="ix-btn back">Back</button><button class="ix-btn go next">Next step</button><span class="cnt"></span></div>
+  </div>
+  <svg viewBox="0 0 760 340" role="img" aria-label="The bill along the line from an imagined stop to a cheaper push, under its string">
+    <line x1="60" x2="720" y1="300" y2="300" class="axl" />
+    <text x="390" y="328" class="ax" text-anchor="middle">along the straight line from the stop →</text>
+    <path class="curve" />
+    <line class="string" />
+    <line class="step" />
+    <circle class="stop" r="10" /><circle class="cheap" r="10" /><circle class="first" r="7" />
+    <g class="strike"><line class="x1" /><line class="x2" /></g>
+    <text class="tl stopl" text-anchor="middle">the stop</text><text class="tl cheapl" text-anchor="middle">{cheapLabel}</text>
+  </svg>
+  <div class="ix-verdict"></div>
+</figure>
+<script>
+  import { cost } from '../lib/sx';
+  document.querySelectorAll<HTMLElement>('figure.sxproof').forEach((fig) => {
+    const STEPS: string[] = JSON.parse(fig.dataset.steps!), q = <T extends Element>(s: string) => fig.querySelector<T>(s)!;
+    // one line in the disc, from a push up and toward the ship (a start of the films) down to the disc's best push
+    const A = [0.375, 0.649519], B = [0.302477, 0.234675];
+    const f = (u: number) => cost([A[0] + u * (B[0] - A[0]), A[1] + u * (B[1] - A[1])]);
+    const X = (u: number) => 90 + 600 * u, lo = f(1), hi = f(0), Y = (v: number) => 270 - ((v - lo) / (hi - lo)) * 200;
+    const set = (el: Element, a: Record<string, number | string>) => Object.entries(a).forEach(([k, v]) => el.setAttribute(k, String(v)));
+    let d = ''; for (let i = 0; i <= 120; i++) { const s = i / 120; d += `${i ? 'L' : 'M'} ${X(s).toFixed(1)} ${Y(f(s)).toFixed(1)} `; }
+    set(q('.curve'), { d }); set(q('.string'), { x1: X(0), y1: Y(f(0)), x2: X(1), y2: Y(f(1)) });
+    set(q('.stop'), { cx: X(0), cy: Y(f(0)) }); set(q('.cheap'), { cx: X(1), cy: Y(f(1)) });
+    const u1 = 0.09; set(q('.first'), { cx: X(u1), cy: Y(f(u1)) }); set(q('.step'), { x1: X(0), y1: Y(f(0)), x2: X(u1), y2: Y(f(u1)) });
+    set(q('.x1'), { x1: X(0) - 14, y1: Y(f(0)) - 14, x2: X(0) + 14, y2: Y(f(0)) + 14 }); set(q('.x2'), { x1: X(0) - 14, y1: Y(f(0)) + 14, x2: X(0) + 14, y2: Y(f(0)) - 14 });
+    set(q('.stopl'), { x: X(0), y: Y(f(0)) - 20 }); set(q('.cheapl'), { x: X(1), y: Y(f(1)) - 20 });
+    let n = 0;
+    const show = () => {
+      const last = STEPS.length - 1, vis = (s: string, on: boolean) => { q<SVGElement>(s).style.opacity = on ? '1' : '0'; };
+      vis('.stop', true); vis('.stopl', true); vis('.cheap', n >= 0); vis('.cheapl', n >= 0);
+      vis('.curve', n >= 1); vis('.string', n >= 2); vis('.first', n >= 3); vis('.step', n >= 3); vis('.strike', n >= 4);
+      q('.stop').classList.toggle('struck', n >= 4); q('.cheap').classList.toggle('gone', n >= last && last >= 5);
+      q('.ix-verdict').innerHTML = STEPS[n]; q('.ix-verdict').className = `ix-verdict${n >= 4 ? ' yes' : ''}`;
+      q('.cnt').textContent = `${n + 1} / ${STEPS.length}`;
+      q<HTMLButtonElement>('.back').disabled = n === 0; q<HTMLButtonElement>('.next').disabled = n === last;
+    };
+    q('.next').addEventListener('click', () => { n = Math.min(STEPS.length - 1, n + 1); show(); });
+    q('.back').addEventListener('click', () => { n = Math.max(0, n - 1); show(); });
+    show();
+  });
+</script>
+<style>
+  svg { width: 100%; height: auto; display: block; }
+  svg * { transition: opacity .35s; }
+  .axl { stroke: #9aa3b0; stroke-width: 1.2; }
+  .ax { font: 14px var(--mono); fill: var(--muted); }
+  .curve { fill: none; stroke: #1f4fd6; stroke-width: 3.5; }
+  .string { stroke: #0f1216; stroke-width: 2; stroke-dasharray: 8 6; }
+  .step { stroke: #2f8a4f; stroke-width: 4; }
+  .first { fill: #2f8a4f; stroke: #fff; stroke-width: 2; }
+  .stop { fill: #fff; stroke: #0f1216; stroke-width: 2.5; stroke-dasharray: 4 3; }
+  .stop.struck { stroke: #c2410c; fill: #fde3d8; }
+  .cheap { fill: #fff; stroke: #b07a12; stroke-width: 2.5; stroke-dasharray: 4 3; }
+  .cheap.gone { opacity: .15 !important; }
+  .strike line { stroke: #c2410c; stroke-width: 3.5; }
+  .tl { font: italic 19px var(--serif); fill: var(--ink-2); }
+  .cnt { font: .8rem var(--mono); color: var(--muted); margin-left: .3rem; }
+  @media (max-width: 600px) { .ax { font-size: 18px; } .tl { font-size: 24px; } }
+</style>

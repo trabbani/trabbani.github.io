@@ -1,0 +1,121 @@
+---
+// Interactive (landing series, piece 1, s1.26-s1.33): keep the up part at 25 % and cut only the sideways part, from
+// 50 % to 40, 30 and 20. Each cut's bill is a stacked bar: fuel plus the miss. The film's numbers: 28; 24 + 1 = 25;
+// 20 + 4 = 24; 16 + 9 = 25. Each cut saves about 4 of fuel and adds 1, then 3, then 5 of miss. Then the agent's push:
+// the same 30 % sideways, a little less up, 23 points. Computed from the film's bill (src/lib/sx.ts).
+import { plane, regionPath } from '../lib/landing';
+import { WANT, BEST, star } from '../lib/sx';
+const { width = 'wide' } = Astro.props;
+const P = plane(300, 480);   // zoomed: the walk lives in the upper right of the disc
+const cuts = [50, 40, 30, 20];
+---
+<figure class:list={['ix', 'sxcut', `w-${width}`]}>
+  <div class="ix-head">
+    <span class="kicker"><span class="int-n">Interactive</span> · cut the sideways part</span>
+    <div class="ix-row">
+      {cuts.map((c) => <button class="ix-btn cut" data-c={c}>{c} % sideways</button>)}
+      <button class="ix-btn cut agent" data-c="agent">The agent's push</button>
+    </div>
+  </div>
+  <div class="cols">
+    <svg class="plane" viewBox="250 40 340 330" role="img" aria-label="The target push and the cut pushes, with the up part kept at 25 %">
+      <line x1="250" x2="590" y1={P.C} y2={P.C} class="axl" /><line y1="40" y2="370" x1={P.C} x2={P.C} class="axl" />
+      <path d={regionPath('disc', P)} class="disc" />
+      <line class="upl" x1={P.C} y1={P.y(WANT[1])} x2={P.x(0.62)} y2={P.y(WANT[1])} />
+      <text class="lab25" x={P.C - 8} y={P.y(WANT[1]) + 6} text-anchor="end">25 %</text>
+      <path class="star" d={star(P.x(WANT[0]), P.y(WANT[1]), 12)} />
+      <line class="shaft" x1={P.C} y1={P.C} x2={P.x(WANT[0])} y2={P.y(WANT[1])} />
+      <circle class="tipdot" r="5" cx={P.x(WANT[0])} cy={P.y(WANT[1])} />
+      <line class="gold" x1={P.C} y1={P.C} x2={P.x(BEST[0])} y2={P.y(BEST[1])} style="display:none" />
+      <text class="tiplab" x={P.x(WANT[0])} y={P.y(WANT[1]) - 18} text-anchor="middle">50 %</text>
+    </svg>
+    <div class="side">
+      <svg class="barsv" viewBox="0 0 420 300" role="img" aria-label="Stacked bars: fuel plus miss for each cut">
+        <line x1="20" x2="410" y1="260" y2="260" class="axl" />
+        {[...cuts, 'agent'].map((c, i) => (
+          <g class="bar" data-c={c} style="display:none">
+            <rect class="bf" x={30 + i * 78} width="52" y="0" height="0" />
+            <rect class="bm" x={30 + i * 78} width="52" y="0" height="0" />
+            <text class="tot" x={56 + i * 78} y="0" text-anchor="middle"></text>
+            <text class="nf" x={56 + i * 78} y="0" text-anchor="middle"></text>
+            <text class="nm" x={56 + i * 78} y="0" text-anchor="middle"></text>
+            <text class="xl" x={56 + i * 78} y="284" text-anchor="middle">{c === 'agent' ? '38 %' : `${c} %`}</text>
+          </g>
+        ))}
+      </svg>
+      <div class="key"><span><i class="kf"></i>fuel</span><span><i class="km"></i>miss</span><span><i class="kg"></i>the agent's push</span></div>
+      <div class="ix-verdict"></div>
+    </div>
+  </div>
+</figure>
+<script>
+  import { plane } from '../lib/landing';
+  import { WANT, BEST, fuel, miss, R } from '../lib/sx';
+  // the film's walk, each number as said: fuel, miss, total
+  const SAID: Record<string, [number, number, number]> = { '50': [28, 0, 28], '40': [24, 1, 25], '30': [20, 4, 24], '20': [16, 9, 25] };
+  const TEXT: Record<string, string> = {
+    '50': '<b>The target push:</b> 50 % sideways, 25 % up. It misses nothing, and burns 28 points of fuel.',
+    '40': '<b>Cut the sideways part to 40 %.</b> The push gets shorter, so its fuel drops from 28 points to 24. The miss is 10 % sideways, so it costs 1 point. That\'s 25 points in all.',
+    '30': '<b>Cut it to 30 %.</b> Fuel drops to 20. The miss is now 20 %, so it costs 4. That\'s 24 in all.',
+    '20': '<b>Cut it to 20 %.</b> Fuel drops to 16. But the miss is 30 % now, so it costs 9. That\'s 25 again. Each cut saved about 4 points of fuel, but added more miss than the one before: 1 point, then 3 more, then 5 more. The third cut adds 5 and saves only 4. So the best of these is 30 % sideways, at 24 points.',
+    agent: '<b>The agent\'s push</b> has that same sideways part, 30 %. It also gives up a little of the up part, which saves more fuel than it costs. Its whole length is 38 %, and it costs 23.',
+  };
+  document.querySelectorAll<HTMLElement>('figure.sxcut').forEach((fig) => {
+    const P = plane(300, 480), q = <T extends Element>(s: string) => fig.querySelector<T>(s)!;
+    const order = ['50', '40', '30', '20', 'agent'];
+    const H = 240 / 30, base = 260;   // 30 points = 240 px
+    const show = (c: string) => {
+      const n = order.indexOf(c);
+      fig.querySelectorAll<HTMLButtonElement>('.cut').forEach((b) => b.classList.toggle('on', b.dataset.c === c));
+      const T = c === 'agent' ? BEST : [Number(c) / 100, WANT[1]];
+      q('.shaft').setAttribute('x2', String(P.x(T[0]))); q('.shaft').setAttribute('y2', String(P.y(T[1])));
+      q('.tipdot').setAttribute('cx', String(P.x(T[0]))); q('.tipdot').setAttribute('cy', String(P.y(T[1])));
+      q<SVGElement>('.gold').style.display = c === 'agent' ? '' : 'none';
+      q<SVGElement>('.shaft').classList.toggle('isgold', c === 'agent');
+      const tl = q('.tiplab'); tl.setAttribute('x', String(P.x(T[0]))); tl.setAttribute('y', String(P.y(T[1]) + (c === 'agent' ? 30 : -18))); tl.textContent = c === 'agent' ? '38 %' : `${c} %`;
+      fig.querySelectorAll<SVGGElement>('.bar').forEach((g) => {
+        const k = g.dataset.c!, i = order.indexOf(k); g.style.display = i <= n && (k !== 'agent' || c === 'agent') ? '' : 'none';
+        if (k === 'agent' && c !== 'agent') return;
+        const TT = k === 'agent' ? BEST : [Number(k) / 100, WANT[1]];
+        const [f, m, t] = k === 'agent' ? [fuel(TT), miss(TT), 23] : SAID[k];
+        const fh = (k === 'agent' ? fuel(TT) + miss(TT) : f) * H, mh = (k === 'agent' ? 0 : m) * H;
+        const bf = g.querySelector('.bf')!, bm = g.querySelector('.bm')!;
+        bf.setAttribute('y', String(base - fh)); bf.setAttribute('height', String(fh)); bf.classList.toggle('gold', k === 'agent');
+        bm.setAttribute('y', String(base - fh - mh)); bm.setAttribute('height', String(mh));
+        const tot = g.querySelector('.tot')!; tot.setAttribute('y', String(base - fh - mh - 8)); tot.textContent = String(t);
+        const nf = g.querySelector('.nf')!; nf.setAttribute('y', String(base - Math.min(fh, 240) / 2 + 5)); nf.textContent = k === 'agent' ? '' : String(f);
+        const nm = g.querySelector('.nm')!; nm.setAttribute('y', String(base - fh - mh / 2 + 5)); nm.textContent = k !== 'agent' && m ? `+${m}` : '';
+        void R;
+      });
+      const v = q<HTMLElement>('.ix-verdict'); v.className = `ix-verdict${c === '30' || c === 'agent' ? ' yes' : ''}`; v.innerHTML = TEXT[c];
+    };
+    fig.querySelectorAll<HTMLButtonElement>('.cut').forEach((b) => b.addEventListener('click', () => show(b.dataset.c!)));
+    show('50');
+  });
+</script>
+<style>
+  .cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 1.4rem; align-items: center; }
+  @media (max-width: 760px) { .cols { grid-template-columns: 1fr; } }
+  svg { width: 100%; height: auto; display: block; }
+  .plane { max-width: 420px; margin: 0 auto; overflow: hidden; }
+  .plane * { pointer-events: none; }
+  .axl { stroke: #cdd3dc; stroke-width: 1; }
+  .disc { fill: rgba(31,79,214,.06); stroke: #1f4fd6; stroke-width: 2; }
+  .upl { stroke: #9aa3b0; stroke-width: 1.4; stroke-dasharray: 4 5; }
+  .lab25 { font: 15px var(--mono); fill: var(--muted); }
+  .star { fill: #e0a100; stroke: #8a6200; stroke-width: 1.2; }
+  .shaft { stroke: #0f1216; stroke-width: 4; transition: all .25s; }
+  .shaft.isgold { stroke: #b07a12; }
+  .gold { stroke: #b07a12; stroke-width: 4; }
+  .tipdot { fill: #fff; stroke: #0f1216; stroke-width: 2.5; transition: all .25s; }
+  .tiplab { font: italic 20px var(--serif); fill: var(--ink); }
+  .bf { fill: #9fb2e6; transition: all .25s; } .bf.gold { fill: #e0a100; }
+  .bm { fill: #c2410c; opacity: .85; transition: all .25s; }
+  .tot { font: 600 17px var(--mono); fill: var(--ink); }
+  .nf { font: 14px var(--mono); fill: #0f1216; } .nm { font: 600 13px var(--mono); fill: #fff; }
+  .xl { font: 14px var(--mono); fill: var(--muted); }
+  .key { display: flex; gap: 1rem; font: .8rem var(--sans); color: var(--ink-2); margin: .3rem 0 .2rem; flex-wrap: wrap; }
+  .key i { display: inline-block; width: .8rem; height: .8rem; border-radius: 2px; margin-right: .35rem; vertical-align: -.1rem; }
+  .kf { background: #9fb2e6; } .km { background: #c2410c; } .kg { background: #e0a100; }
+  @media (max-width: 600px) { .tot { font-size: 20px; } .xl { font-size: 17px; } .nf { font-size: 16px; } .nm { font-size: 15px; } }
+</style>

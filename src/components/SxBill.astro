@@ -1,0 +1,128 @@
+---
+// Interactive (landing series, piece 1): the made-up engine's disc of pushes and the film's bill. Drag the arrow's tip;
+// the bill splits into its three parts (s1.19): fuel (50 points at full push, in proportion), the sideways miss times
+// itself, and ten times the up miss times itself, the misses counted in tens of percent. Buttons put the arrow on the
+// target push (28 points) and the agent's push (23). "Shade the disc" is s1.35-s1.37: darker means fewer points, a bowl
+// with one lowest spot. Every number is computed from the film's bill (src/lib/sx.ts) and rounded as the film says it.
+import { plane, regionPath, pathOf } from '../lib/landing';
+import { DATA, WANT, BEST, star } from '../lib/sx';
+const { width = 'wide' } = Astro.props;
+const P = plane();
+const levels = ['30', '45', '70', '100', '150'];
+---
+<figure class:list={['ix', 'sxbill', `w-${width}`]}>
+  <div class="ix-head">
+    <span class="kicker"><span class="int-n">Interactive</span> · the bill of one push</span>
+    <div class="ix-row">
+      <button class="ix-btn pick" data-p="want">The target push</button>
+      <button class="ix-btn pick" data-p="best">The agent's push</button>
+      <label class="ix-toggle"><input type="checkbox" class="shade" /> Shade the disc</label>
+    </div>
+  </div>
+  <div class="cols">
+    <svg viewBox="0 0 600 600" role="img" aria-label="The disc of pushes, an arrow you can drag, and the target push as a star">
+      <defs><clipPath id="sxb-clip"><path d={regionPath('disc', P)} /></clipPath></defs>
+      <line x1="30" x2="570" y1={P.C} y2={P.C} class="axl" /><line y1="30" y2="570" x1={P.C} x2={P.C} class="axl" />
+      <text x="566" y={P.C + 24} text-anchor="end" class="ax">toward the ship →</text>
+      <text x={P.C + 8} y="42" class="ax">up</text>
+      <path d={regionPath('disc', P)} class="disc" />
+      <image class="shadeimg" x={P.C - P.R} y={P.C - P.R} width={2 * P.R} height={2 * P.R} clip-path="url(#sxb-clip)" style="display:none" />
+      <g class="loops" clip-path="url(#sxb-clip)" style="display:none">{levels.map((l) => <path d={pathOf(DATA.loops[l], P) + ' Z'} />)}</g>
+      <circle class="lowest" cx={P.x(BEST[0])} cy={P.y(BEST[1])} r="9" style="display:none" />
+      <line class="missl" x1="0" y1="0" x2="0" y2="0" />
+      <path class="star" d={star(P.x(WANT[0]), P.y(WANT[1]))} />
+      <text class="starl" x={P.x(WANT[0]) + 18} y={P.y(WANT[1]) - 12}>the target push</text>
+      <line class="shaft" x1={P.C} y1={P.C} x2="0" y2="0" />
+      <path class="ahead" d="" />
+      <g class="handle" tabindex="0" role="slider" aria-label="The push: drag the tip, or use the arrow keys"><circle r="22" class="hit" /><circle r="8" class="tip" /></g>
+    </svg>
+    <div class="side">
+      <p class="hint">Drag the arrow's tip anywhere in the disc. Every point in the disc is a push this engine can make.</p>
+      <div class="push"></div>
+      <div class="bars">
+        <div class="row"><span>fuel</span><i class="b fuel"></i><b class="v vf"></b></div>
+        <div class="row"><span>sideways miss × itself</span><i class="b side"></i><b class="v vs"></b></div>
+        <div class="row"><span>10 × up miss × itself</span><i class="b up"></i><b class="v vu"></b></div>
+        <div class="row tot"><span>the bill</span><i class="b all"></i><b class="v vt"></b></div>
+      </div>
+      <div class="ix-verdict"></div>
+    </div>
+  </div>
+</figure>
+<script>
+  import { plane } from '../lib/landing';
+  import { WANT, BEST, len, tilt, fuel, sideMiss, upMiss, R, head, shadeDisc } from '../lib/sx';
+  document.querySelectorAll<HTMLElement>('figure.sxbill').forEach((fig) => {
+    const P = plane(), q = <T extends Element>(s: string) => fig.querySelector<T>(s)!;
+    const svg = q<SVGSVGElement>('svg');
+    let T = [0.35, 0.6], shaded = false, url = '';
+    const near = (a: number[], b: number[]) => Math.hypot(a[0] - b[0], a[1] - b[1]) < 0.012;
+    const draw = () => {
+      const x = P.x(T[0]), y = P.y(T[1]);
+      q('.shaft').setAttribute('x2', String(x)); q('.shaft').setAttribute('y2', String(y));
+      q('.ahead').setAttribute('d', len(T) > 0.04 ? head(P.C, P.C, x, y) : '');
+      q('.handle').setAttribute('transform', `translate(${x} ${y})`);
+      const m = q('.missl'); m.setAttribute('x1', String(x)); m.setAttribute('y1', String(y)); m.setAttribute('x2', String(P.x(WANT[0]))); m.setAttribute('y2', String(P.y(WANT[1])));
+      const f = fuel(T), s = sideMiss(T), u = upMiss(T), t = f + s + u, W = 160;
+      const L = R(100 * len(T)), deg = R(tilt(T));
+      q('.push').innerHTML = len(T) < 0.005 ? 'No push.' : near(T, BEST) ? 'A push of <b>38 %</b> of full, leaning <b>52°</b> from straight up, toward the ship.' : `A push of <b>${L} %</b> of full${deg === 0 ? ', straight up' : deg > 0 ? ', leaning toward the ship' : ', leaning away from the ship'}.`;
+      const set = (c: string, v: number) => { q<HTMLElement>(`.b.${c}`).style.width = `${Math.min(100, (100 * v) / W)}%`; };
+      set('fuel', f); set('side', s); set('up', u); set('all', t);
+      q('.vf').textContent = String(R(f)); q('.vs').textContent = String(R(s)); q('.vu').textContent = String(R(u)); q('.vt').textContent = String(R(t));
+      const v = q<HTMLElement>('.ix-verdict');
+      fig.querySelectorAll<HTMLButtonElement>('.pick').forEach((b) => b.classList.toggle('on', near(T, b.dataset.p === 'want' ? WANT : BEST)));
+      if (near(T, WANT)) { v.className = 'ix-verdict'; v.innerHTML = '<b>The target push.</b> It misses nothing, but it burns 28 points of fuel.'; }
+      else if (near(T, BEST)) { v.className = 'ix-verdict yes'; v.innerHTML = `<b>The agent's push.</b> It's shorter, and it misses the target push a little. Yet it costs 23 points, about five fewer.${shaded ? ' It is the lowest spot: no push we shaded beats it.' : ''}`; }
+      else { v.className = 'ix-verdict'; v.innerHTML = `This push costs <b>${R(t)}</b> points. The target push costs 28; the agent's push, 23.`; }
+    };
+    const setShade = (on: boolean) => {
+      shaded = on;
+      if (on && !url) { url = shadeDisc(300); q('.shadeimg').setAttribute('href', url); }
+      q<SVGElement>('.shadeimg').style.display = q<SVGElement>('.loops').style.display = q<SVGElement>('.lowest').style.display = on ? '' : 'none';
+      draw();
+    };
+    const toT = (e: PointerEvent) => {
+      const r = svg.getBoundingClientRect(), sx = ((e.clientX - r.left) / r.width) * 600, sy = ((e.clientY - r.top) / r.height) * 600;
+      let a = [(sx - P.C) / P.R, (P.C - sy) / P.R]; const l = len(a); if (l > 1) a = [a[0] / l, a[1] / l];
+      return a;
+    };
+    let drag = false;
+    svg.addEventListener('pointerdown', (e) => { drag = true; svg.setPointerCapture(e.pointerId); T = toT(e); draw(); });
+    svg.addEventListener('pointermove', (e) => { if (drag) { T = toT(e); draw(); } });
+    svg.addEventListener('pointerup', () => (drag = false));
+    q('.handle').addEventListener('keydown', (e: Event) => {
+      const k = (e as KeyboardEvent).key, d = 0.02, mv: Record<string, number[]> = { ArrowLeft: [-d, 0], ArrowRight: [d, 0], ArrowUp: [0, d], ArrowDown: [0, -d] };
+      if (!mv[k]) return; e.preventDefault(); let a = [T[0] + mv[k][0], T[1] + mv[k][1]]; const l = len(a); if (l > 1) a = [a[0] / l, a[1] / l]; T = a; draw();
+    });
+    fig.querySelectorAll<HTMLButtonElement>('.pick').forEach((b) => b.addEventListener('click', () => { T = [...(b.dataset.p === 'want' ? WANT : BEST)]; draw(); }));
+    q<HTMLInputElement>('.shade').addEventListener('change', (e) => setShade((e.target as HTMLInputElement).checked));
+    draw();
+  });
+</script>
+<style>
+  .cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.4rem; align-items: center; }
+  @media (max-width: 760px) { .cols { grid-template-columns: 1fr; } }
+  svg { width: 100%; max-width: 480px; margin: 0 auto; height: auto; display: block; touch-action: none; user-select: none; cursor: crosshair; }
+  .axl { stroke: #cdd3dc; stroke-width: 1; }
+  .ax { font: 15px var(--mono); fill: var(--muted); }
+  .disc { fill: rgba(31,79,214,.08); stroke: #1f4fd6; stroke-width: 2; }
+  .loops path { fill: none; stroke: #fff; stroke-width: 1.3; opacity: .55; }
+  .lowest { fill: #fff; stroke: #0f1216; stroke-width: 2.5; }
+  .star { fill: #e0a100; stroke: #8a6200; stroke-width: 1.2; }
+  .starl { font: italic 21px var(--serif); fill: #8a6200; }
+  .missl { stroke: #c2410c; stroke-width: 2; stroke-dasharray: 5 5; }
+  .shaft { stroke: #0f1216; stroke-width: 4; }
+  .ahead { fill: #0f1216; }
+  .hit { fill: transparent; cursor: grab; }
+  .tip { fill: #fff; stroke: #0f1216; stroke-width: 2.5; }
+  .handle:focus { outline: none; } .handle:focus .tip { stroke: var(--accent); stroke-width: 4; }
+  .hint { font: .9rem/1.45 var(--sans); color: var(--ink-2); margin: 0 0 .6rem; }
+  .push { font: .95rem/1.45 var(--sans); color: var(--ink-2); min-height: 2.9em; }
+  .bars { margin-top: .5rem; display: grid; gap: .35rem; }
+  .row { display: grid; grid-template-columns: 11.5rem 1fr 2.4rem; gap: .6rem; align-items: center; font: .82rem var(--sans); color: var(--ink-2); }
+  .row.tot { font-weight: 600; color: var(--ink); border-top: 1px solid var(--line); padding-top: .35rem; }
+  .b { display: block; height: .8rem; border-radius: 2px; background: #9fb2e6; transition: width .12s; }
+  .b.side { background: #f0a58a; } .b.up { background: #c2410c; } .b.all { background: var(--ink); }
+  .v { font: 500 .9rem var(--mono); text-align: right; }
+  @media (max-width: 600px) { .ax { font-size: 24px; } .starl { font-size: 28px; } .row { grid-template-columns: 8.6rem 1fr 2.2rem; font-size: .76rem; } }
+</style>

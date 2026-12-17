@@ -15,9 +15,9 @@ export const SERIES: Series[] = [
     slug: 'landing',
     name: 'The landing problem',
     topic: 'convex-optimization',
-    question: 'What makes a search for a landing plan safe to trust?',
-    about: 'A rocket booster brakes with its engine to land, and a computer on board plans the landing. The plan should be the best one, so the search for it can\'t stop at a wrong answer. Part 1 draws one moment\'s push as an arrow, meets convex sets and the test for them, and lifts the toy engine\'s ring of pushes one dimension up, into a cone.',
-    status: 'ongoing',
+    question: 'How does a computer find the best landing plan fast, and know it\'s the best?',
+    about: 'A booster lands on a ship, and a computer on board plans the landing in a fraction of a second. Part 1 shrinks it to one moment and one push, and finds the best push is shorter than the target push. Part 2 asks whether a search, which sees only the pushes around it, can be trusted. Part 3 gives the engine a lowest setting: the pushes become a ring, and a search can stop sure of itself and be wrong. Part 4 adds one more number, the throttle, and the ring becomes the wall of a solid that passes the straight-line test. Part 5 shows the loosening lost nothing: lossless convexification.',
+    status: 'complete',
   },
 ];
 export const seriesBySlug = (slug?: string) => SERIES.find((s) => s.slug === slug);
