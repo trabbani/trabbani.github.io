@@ -1,0 +1,80 @@
+---
+// Piece 1, the whole bill: the total for every spot on the road, drawn exactly. A V of straight pieces whose slopes are
+// the votes (1, 3, 5 miles for each mile moved). Move along it; start a walk at mile 90 or mile 0.
+import { ROAD, roadBill } from '../lib/warehouse';
+const W = 680, H = 330, L = 60, R = 650, T = 24, B = 270, m0 = -12, m1 = 112, v0 = 100, v1 = 420;
+const x = (m: number) => L + ((m - m0) / (m1 - m0)) * (R - L);
+const y = (v: number) => B - ((v - v0) / (v1 - v0)) * (B - T);
+const pts = [m0, ...ROAD, m1];
+const line = pts.map((m, i) => `${i ? 'L' : 'M'} ${x(m).toFixed(1)} ${y(roadBill(m)).toFixed(1)}`).join(' ');
+const dots = [0, 10, 20, 30, 50, 100];
+const pieces = pts.slice(1).map((b, i) => ({ a: pts[i], b, k: Math.abs(roadBill(b) - roadBill(pts[i])) / (b - pts[i]) }));
+const labels = pieces.map((p) => { const mm = (p.a + p.b) / 2, side = mm < 20 ? -1 : 1; const out = p.a < 0 || p.b > 100; return { x: x(mm) + side * (out ? 2 : 10), y: y(roadBill(mm)) + (out ? 22 : 18), anchor: side < 0 ? 'end' : 'start', k: p.k }; });
+const col: Record<number, string> = { 1: '#2f8a4f', 3: '#d49b12', 5: '#c2410c' };
+---
+<figure class="ix roadv w-wide">
+  <div class="ix-head">
+    <span class="kicker"><span class="int-n">Interactive</span> · the whole bill</span>
+    <div class="ix-row"><button class="ix-btn go wk" data-s="90">Start at mile 90</button><button class="ix-btn go wk" data-s="0">Start at mile 0</button></div>
+  </div>
+  <div class="ix-scroll">
+    <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="The daily total for every spot on the road: a V with its bottom at mile 20">
+      {[100, 200, 300, 400].map((v) => <g><line x1={L} x2={R} y1={y(v)} y2={y(v)} stroke="var(--line)" /><text x={L - 8} y={y(v) + 4} text-anchor="end" class="num">{v}</text></g>)}
+      <line x1={L} x2={R} y1={B} y2={B} stroke="var(--ink)" stroke-width="1.2" />
+      {[0, 10, 20, 30, 50, 100].map((m) => <text x={x(m)} y={B + 20} text-anchor="middle" class="num">{m}</text>)}
+      <text x={L} y={T - 8} class="axis">miles a day</text>
+      <text x={R} y={B + 40} text-anchor="end" class="axis">the warehouse's mile marker</text>
+      <path class="walk" d="" />
+      {pieces.map((p) => <line class="piece" data-a={p.a} data-b={p.b} x1={x(p.a)} y1={y(roadBill(p.a))} x2={x(p.b)} y2={y(roadBill(p.b))} stroke={col[p.k]} stroke-width="3.2" stroke-linecap="round" />)}
+      {labels.map((l) => <text x={l.x} y={l.y} text-anchor={l.anchor} class="slope" fill={col[l.k]}>+{l.k} per mile</text>)}
+      {dots.map((m) => <g><circle cx={x(m)} cy={y(roadBill(m))} r={m === 20 ? 6 : 4.5} class:list={['vd', { best: m === 20 }]} /><text x={x(m)} y={y(roadBill(m)) - 12} text-anchor="middle" class="vn">{roadBill(m)}</text></g>)}
+      <circle class="me" r="7" cx={x(20)} cy={y(120)} />
+    </svg>
+  </div>
+  <input class="slider" type="range" min="-12" max="112" step="1" value="20" aria-label="Warehouse mile marker on the bill" />
+  <div class="ix-out"><span>Warehouse at <b class="mile"></b></span> &nbsp; <span class="big tot"></span> miles a day &nbsp; <span class="why"></span></div>
+</figure>
+<script>
+  import { ROAD, roadBill } from '../lib/warehouse';
+  document.querySelectorAll<HTMLElement>('figure.roadv').forEach((fig) => {
+    const L = 60, R = 650, T = 24, B = 270, m0 = -12, m1 = 112, v0 = 100, v1 = 420;
+    const x = (m: number) => L + ((m - m0) / (m1 - m0)) * (R - L), y = (v: number) => B - ((v - v0) / (v1 - v0)) * (B - T);
+    const slider = fig.querySelector<HTMLInputElement>('.slider')!, me = fig.querySelector('.me')!, walk = fig.querySelector('.walk')!;
+    let timer = 0;
+    const plural = (n: number) => `${n} ${n === 1 ? 'town' : 'towns'}`;
+    const show = (m: number) => {
+      me.setAttribute('cx', String(x(m))); me.setAttribute('cy', String(y(roadBill(m))));
+      fig.querySelector('.mile')!.textContent = `mile ${m}`; fig.querySelector('.tot')!.textContent = String(roadBill(m));
+      const west = ROAD.filter((t) => t <= m && t !== m).length, east = ROAD.filter((t) => t > m).length;
+      let why = '';
+      if (m === 20) why = 'the bottom: a step either way costs a mile';
+      else if (ROAD.includes(m)) why = `at a town: going ${m < 20 ? 'east' : 'west'} saves miles`;
+      else { const behind = m > 20 ? west : east, ahead = m > 20 ? east : west;
+        why = `${plural(behind)} behind, ${plural(ahead)} ahead: each mile ${m > 20 ? 'east' : 'west'} costs ${behind - ahead} more`; }
+      fig.querySelector('.why')!.textContent = why;
+      fig.querySelectorAll<SVGLineElement>('.piece').forEach((p) => p.classList.toggle('lit', Number(p.dataset.a) < m && m < Number(p.dataset.b)));
+    };
+    const run = (s: number) => {
+      clearInterval(timer); const path = [s]; let m = s;
+      while (true) { const n = [m - 1, m + 1].sort((a, b) => roadBill(a) - roadBill(b))[0]; if (roadBill(n) < roadBill(m)) { m = n; path.push(m); } else break; }
+      let i = 0; const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const step = () => { const p = path.slice(0, i + 1); walk.setAttribute('d', p.map((q, j) => `${j ? 'L' : 'M'} ${x(q)} ${y(roadBill(q))}`).join(' ')); slider.value = String(path[i]); show(path[i]); };
+      if (reduce) { i = path.length - 1; step(); return; }
+      timer = window.setInterval(() => { step(); if (++i >= path.length) clearInterval(timer); }, 40);
+    };
+    fig.querySelectorAll<HTMLButtonElement>('.wk').forEach((b) => b.addEventListener('click', () => run(Number(b.dataset.s))));
+    slider.addEventListener('input', () => { clearInterval(timer); walk.setAttribute('d', ''); show(Number(slider.value)); });
+    show(20);
+  });
+</script>
+<style>
+  .slope { font: 600 11.5px var(--sans); }
+  .vd { fill: #fff; stroke: var(--ink); stroke-width: 1.6; }
+  .vd.best { fill: #d49b12; stroke: #d49b12; }
+  .vn { font: 500 12px var(--mono); fill: var(--ink-2); }
+  .piece { opacity: .75; }
+  .piece.lit { opacity: 1; stroke-width: 6; }
+  .walk { fill: none; stroke: var(--accent); stroke-width: 14; opacity: .16; stroke-linecap: round; stroke-linejoin: round; }
+  .me { fill: var(--accent); stroke: #fff; stroke-width: 2; }
+  .why { font: italic 1rem var(--serif); color: var(--ink-2); }
+</style>

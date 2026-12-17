@@ -1,0 +1,68 @@
+---
+// Piece 4, one town's cone and one string: a spot 30 miles east of the town, a spot 40 miles north. At any share of the
+// way, walk there from the town in two legs (that share of each trip): the bent path matches the string's height, and
+// the straight line, the cone's height, is never longer.
+const W = 680, H = 300;
+---
+<figure class="ix cone w-wide">
+  <div class="ix-head">
+    <span class="kicker"><span class="int-n">Interactive</span> · one town's cone, one string</span>
+    <div class="ix-row"><button class="ix-btn sh" data-t="0.5">Halfway</button><button class="ix-btn sh" data-t="0.333333">A third of the way</button></div>
+  </div>
+  <div class="ix-scroll"><svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="The town, the two spots, the two legs and the straight line"></svg></div>
+  <input class="slider" type="range" min="0" max="1000" step="1" value="500" aria-label="Share of the way from the east spot to the north spot" />
+  <div class="bars"></div>
+  <div class="ix-out out"></div>
+</figure>
+<script>
+  import { svgEl } from '../lib/warehouse';
+  document.querySelectorAll<HTMLElement>('figure.cone').forEach((fig) => {
+    const svg = fig.querySelector('svg')!, slider = fig.querySelector<HTMLInputElement>('.slider')!;
+    const K = 5.4, Tx = 70, Ty = 270, X = (e: number) => Tx + e * K, Y = (n: number) => Ty - n * K;
+    const f1 = (v: number) => (Math.abs(v - Math.round(v)) < 0.05 ? String(Math.round(v)) : v.toFixed(1));
+    const draw = () => {
+      const t = Number(slider.value) / 1000, e = (1 - t) * 30, n = t * 40, s = (1 - t) * 30 + t * 40, d = Math.hypot(e, n);
+      svg.replaceChildren();
+      svg.appendChild(svgEl('line', { x1: X(30), y1: Y(0), x2: X(0), y2: Y(40), class: 'seg' }));
+      svg.appendChild(svgEl('line', { x1: X(0), y1: Y(0), x2: X(30), y2: Y(0), class: 'trip' }));
+      svg.appendChild(svgEl('line', { x1: X(0), y1: Y(0), x2: X(0), y2: Y(40), class: 'trip' }));
+      svg.appendChild(svgEl('line', { x1: X(0), y1: Y(0), x2: X(e), y2: Y(0), class: 'leg' }));
+      svg.appendChild(svgEl('line', { x1: X(e), y1: Y(0), x2: X(e), y2: Y(n), class: 'leg' }));
+      svg.appendChild(svgEl('line', { x1: X(0), y1: Y(0), x2: X(e), y2: Y(n), class: 'straight' }));
+      svg.appendChild(svgEl('text', { x: X(e / 2), y: Y(0) + 20, 'text-anchor': 'middle', class: 'lg' }, f1(e)));
+      svg.appendChild(svgEl('text', { x: X(e) + 8, y: Y(n / 2) + 4, class: 'lg' }, f1(n)));
+      svg.appendChild(svgEl('text', { x: X(e / 2) - 10, y: Y(n / 2) - 6, 'text-anchor': 'end', class: 'st' }, f1(d)));
+      svg.appendChild(svgEl('circle', { cx: X(0), cy: Y(0), r: 8, class: 'town' }));
+      svg.appendChild(svgEl('text', { x: X(0) - 12, y: Y(0) + 5, 'text-anchor': 'end', class: 'nm' }, 'town'));
+      svg.appendChild(svgEl('circle', { cx: X(30), cy: Y(0), r: 6, class: 'spot' }));
+      svg.appendChild(svgEl('text', { x: X(30), y: Y(0) + 22, 'text-anchor': 'middle', class: 'nm' }, '30 miles east'));
+      svg.appendChild(svgEl('circle', { cx: X(0), cy: Y(40), r: 6, class: 'spot' }));
+      svg.appendChild(svgEl('text', { x: X(0) + 12, y: Y(40) + 4, class: 'nm' }, '40 miles north'));
+      svg.appendChild(svgEl('circle', { cx: X(e), cy: Y(n), r: 6, class: 'here' }));
+      // the side view: string and cone heights as bars
+      const bx = 330, bw = 300, sc = bw / 40, rows: [string, number, string][] = [['the string', s, 'sb'], ['the bent path', e + n, 'pb'], ['the straight line: the cone', d, 'cb']];
+      rows.forEach(([lab, v, cls], i) => { const yy = 70 + i * 58;
+        svg.appendChild(svgEl('text', { x: bx, y: yy - 8, class: 'nm' }, lab));
+        svg.appendChild(svgEl('rect', { x: bx, y: yy, width: v * sc, height: 16, rx: 3, class: cls }));
+        svg.appendChild(svgEl('text', { x: bx + v * sc + 8, y: yy + 13, class: 'lg' }, f1(v))); });
+      svg.appendChild(svgEl('text', { x: bx, y: 250, class: 'nm' }, `${Math.round(t * 100)}% of the way from the east spot to the north spot`));
+      fig.querySelector('.out')!.innerHTML = `Legs ${f1(e)} east and ${f1(n)} north: together <b>${f1(e + n)}</b>, the string's height. The straight line: ${f1(e)}² + ${f1(n)}² = ${f1(e * e + n * n)} = ${f1(d)}², so <b>${f1(d)}</b>, ${d < s - 1e-9 ? 'under the string' : 'on the string'}.`;
+      fig.querySelectorAll<HTMLButtonElement>('.sh').forEach((b) => b.classList.toggle('on', Math.abs(Number(b.dataset.t) - t) < 0.002));
+    };
+    fig.querySelectorAll<HTMLButtonElement>('.sh').forEach((b) => b.addEventListener('click', () => { slider.value = String(Math.round(Number(b.dataset.t) * 1000)); draw(); }));
+    slider.addEventListener('input', draw); draw();
+  });
+</script>
+<style>
+  svg :global(.seg) { stroke: #c9cfd8; stroke-width: 1.4; stroke-dasharray: 4 4; }
+  svg :global(.trip) { stroke: #d5dbe3; stroke-width: 1.2; }
+  svg :global(.leg) { stroke: #d49b12; stroke-width: 4; stroke-linecap: round; }
+  svg :global(.straight) { stroke: #2f8a4f; stroke-width: 3.4; }
+  svg :global(.town) { fill: #fff; stroke: var(--ink); stroke-width: 2.2; }
+  svg :global(.spot) { fill: var(--ink); }
+  svg :global(.here) { fill: var(--accent); stroke: #fff; stroke-width: 2; }
+  svg :global(.lg) { font: 600 13px var(--mono); fill: var(--ink); }
+  svg :global(.st) { font: 600 13px var(--mono); fill: #2f8a4f; }
+  svg :global(.nm) { font: 12.5px var(--sans); fill: var(--ink-2); }
+  svg :global(.sb) { fill: #d49b12; } svg :global(.pb) { fill: #f0c96a; } svg :global(.cb) { fill: #2f8a4f; }
+</style>

@@ -1,0 +1,56 @@
+---
+// Piece 4, where a cap breaks it: one town's capped piece rises like a cone up to forty miles, then goes flat. A spot at
+// the town and a spot eighty miles away: the string runs from 0 to 40; halfway it is at 20, and the piece at 40.
+const W = 680, H = 280, L = 70, R = 640, T = 30, B = 230;
+const x = (d: number) => L + (d / 80) * (R - L), y = (v: number) => B - (v / 50) * (B - T);
+---
+<figure class="ix capped1 w-wide">
+  <div class="ix-head"><span class="kicker"><span class="int-n">Interactive</span> · one capped piece, one string</span></div>
+  <div class="ix-scroll">
+    <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="One town's capped piece seen from the side, and a string from the town to a spot eighty miles away">
+      {[0, 10, 20, 30, 40, 50].map((v) => <g><line x1={L} x2={R} y1={y(v)} y2={y(v)} stroke="var(--line)" /><text x={L - 8} y={y(v) + 4} text-anchor="end" class="num">{v}</text></g>)}
+      <line x1={L} x2={R} y1={B} y2={B} stroke="var(--ink)" />
+      {[0, 20, 40, 60, 80].map((d) => <text x={x(d)} y={B + 20} text-anchor="middle" class="num">{d}</text>)}
+      <text x={R} y={B + 40} text-anchor="end" class="axis">miles from the town</text>
+      <text x={L} y={T - 12} class="axis">the piece's cost</text>
+      <path d={`M ${x(0)} ${y(0)} L ${x(40)} ${y(40)} L ${x(80)} ${y(40)}`} class="pc" />
+      <line x1={x(0)} y1={y(0)} x2={x(80)} y2={y(40)} class="str" />
+      <circle cx={x(0)} cy={y(0)} r="6" class="e" /><circle cx={x(80)} cy={y(40)} r="6" class="e" />
+      <path class="gap" d="" />
+      <line class="drop" />
+      <circle class="sd" r="5.5" /><circle class="gd" r="5.5" />
+      <text class="sl lb" text-anchor="middle"></text><text class="gl lb" text-anchor="middle"></text>
+    </svg>
+  </div>
+  <input class="slider" type="range" min="0" max="80" step="1" value="40" aria-label="Spot between the town and the spot eighty miles away" />
+  <div class="ix-out out"></div>
+</figure>
+<script>
+  document.querySelectorAll<HTMLElement>('figure.capped1').forEach((fig) => {
+    const L = 70, R = 640, T = 30, B = 230, x = (d: number) => L + (d / 80) * (R - L), y = (v: number) => B - (v / 50) * (B - T);
+    const s = fig.querySelector<HTMLInputElement>('.slider')!, q = (c: string) => fig.querySelector(c)!;
+    const draw = () => {
+      const d = Number(s.value), sv = d / 2, gv = Math.min(d, 40), bad = gv > sv;
+      q('.drop').setAttribute('x1', String(x(d))); q('.drop').setAttribute('x2', String(x(d))); q('.drop').setAttribute('y1', String(y(gv) - 4)); q('.drop').setAttribute('y2', String(B));
+      q('.sd').setAttribute('cx', String(x(d))); q('.sd').setAttribute('cy', String(y(sv)));
+      q('.gd').setAttribute('cx', String(x(d))); q('.gd').setAttribute('cy', String(y(gv))); q('.gd').setAttribute('class', bad ? 'gd bad' : 'gd');
+      q('.gap').setAttribute('d', bad ? `M ${x(d)} ${y(sv)} L ${x(d)} ${y(gv)}` : '');
+      const sl = q('.sl'), gl = q('.gl'); sl.setAttribute('x', String(x(d) + 22)); sl.setAttribute('y', String(y(sv) + 18)); sl.textContent = `string ${sv % 1 ? sv.toFixed(1) : sv}`;
+      gl.setAttribute('x', String(x(d))); gl.setAttribute('y', String(y(gv) - 12)); gl.textContent = `piece ${gv}`;
+      q('.out').innerHTML = `${d} miles from the town (${Math.round((d / 80) * 100)}% of the way): the string is at <b>${sv % 1 ? sv.toFixed(1) : sv}</b>, the piece at <b>${gv}</b>. ${bad ? '<span class="up">The flat top rises above the string.</span>' : 'At or under the string.'}`;
+    };
+    s.addEventListener('input', draw); draw();
+  });
+</script>
+<style>
+  .pc { fill: none; stroke: #2a7aa8; stroke-width: 3.2; }
+  .str { stroke: #d49b12; stroke-width: 2.4; }
+  .e { fill: #d49b12; }
+  .gap { stroke: var(--warm); stroke-width: 5; opacity: .5; }
+  .drop { stroke: var(--muted); stroke-dasharray: 3 3; }
+  .sd { fill: #d49b12; stroke: #fff; stroke-width: 2; }
+  .gd { fill: #2a7aa8; stroke: #fff; stroke-width: 2; }
+  .gd.bad { fill: var(--warm); }
+  .lb { font: 600 12.5px var(--sans); fill: var(--ink); paint-order: stroke; stroke: #f3f5f8; stroke-width: 4px; }
+  .out :global(.up) { color: var(--warm); font-weight: 600; }
+</style>

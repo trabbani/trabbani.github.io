@@ -7,9 +7,9 @@ export const SERIES: Series[] = [
     slug: 'warehouse',
     name: 'The warehouse problem',
     topic: 'convex-optimization',
-    question: 'Where should a new warehouse go so its trucks drive the fewest miles?',
-    about: 'Amazon has to decide where each new warehouse goes. Part 1 shrinks the problem to one highway and five towns and meets the first idea of convex optimization, the bowl. The next parts work toward the real problem: many towns, many warehouses and rules on where you may build.',
-    status: 'ongoing',
+    question: 'Where should a warehouse go so its trucks drive the fewest miles?',
+    about: 'A warehouse stays put for years, and trucks leave it every single day, so where should Amazon build one? Six short films. 1: on a road, the middle town, because every town gets one vote. 2: on a map, where the pulls cancel; no formula, so a search. 3: a search can stop, sure of itself, and be wrong, when the bill has two valleys; the string test and convex functions. 4: why a stop in a bowl can be trusted, and why the plain bill is a bowl. 5: a lake we may not build in; the road test and convex sets. 6: two warehouses break the bowl; fifteen splits bring the guarantee back.',
+    status: 'complete',
   },
   {
     slug: 'landing',

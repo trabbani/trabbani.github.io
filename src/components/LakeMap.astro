@@ -1,0 +1,72 @@
+---
+// Piece 5, the lake: nothing can be built in it; the shore is fine. Run the search from the west and from the east, then
+// the road test: the straight road between two spots we may build on must stay on land we may build on.
+---
+<figure class="ix lakemap w-wide">
+  <div class="ix-head">
+    <span class="kicker"><span class="int-n">Interactive</span> · the lake</span>
+    <div class="ix-row">
+      <button class="ix-btn go run" data-w="west">Search from the west</button>
+      <button class="ix-btn go run" data-w="east">Search from the east</button>
+      <button class="ix-btn road">Road between the two stops</button>
+      <button class="ix-btn clear">Clear</button>
+    </div>
+  </div>
+  <div class="ix-scroll"><svg class="map" role="img" aria-label="The county with its lake, the five towns, and the searches"></svg></div>
+  <div class="ix-out"><span class="hint">Or tap two spots on the land for the road test.</span></div>
+  <div class="ix-verdict"></div>
+</figure>
+<script>
+  import { baseMap, pinEl, pathEl, lineEl, svgEl, mx, my, mapPoint, plain, walkLand, inLake, LAKE_EAST_START, LAKE_WEST_START, BEST, type P } from '../lib/warehouse';
+  document.querySelectorAll<HTMLElement>('figure.lakemap').forEach((fig) => {
+    const svg = fig.querySelector<SVGSVGElement>('svg.map')!, verdict = fig.querySelector<HTMLElement>('.ix-verdict')!;
+    let L = baseMap(svg, { lake: true, county: true });
+    const ends: Record<string, P> = {}; let picks: P[] = [];
+    const W = walkLand(LAKE_WEST_START), E = walkLand(LAKE_EAST_START);
+    const crosses = (a: P, b: P) => Array.from({ length: 401 }, (_, i) => i / 400).some((s) => inLake([a[0] + s * (b[0] - a[0]), a[1] + s * (b[1] - a[1])]));
+    const reset = () => {
+      L = baseMap(svg, { lake: true, county: true }); for (const k in ends) delete ends[k]; picks = [];
+      const g = pinEl(BEST, 'm-pin grey', '207, under the water', 5, 14); g.setAttribute('opacity', '.8'); L.under.appendChild(g);
+      verdict.className = 'ix-verdict'; verdict.textContent = 'The bill is still a bowl. Can we still trust the search?';
+    };
+    const say = () => {
+      if (ends.west && ends.east) { verdict.className = 'ix-verdict no'; verdict.innerHTML = '<b>208 is lower than 216.</b> So the eastern search stopped, sure of itself, and wrong. The first small step toward the west-shore spot goes down, but it lands in the lake: a step we aren\'t allowed to take.'; }
+      else if (ends.west) { verdict.className = 'ix-verdict'; verdict.innerHTML = 'From the west, it stopped on the west shore: <b>208</b> miles a day.'; }
+      else if (ends.east) { verdict.className = 'ix-verdict'; verdict.innerHTML = 'From the east, it stopped on the north shore: <b>216</b>.'; }
+    };
+    const run = (w: 'west' | 'east') => {
+      picks = [];
+      const path = w === 'west' ? W : E, tr = pathEl([path[0]], w === 'east' ? 'm-trail red' : 'm-trail'), pin = pinEl(path[0], 'm-pin');
+      L.legs.appendChild(tr); L.over.appendChild(pin); let i = 0;
+      const fin = () => { const e = path[path.length - 1]; ends[w] = e; tr.setAttribute('d', path.map((q, j) => `${j ? 'L' : 'M'} ${mx(q[0])} ${my(q[1])}`).join(' '));
+        pin.setAttribute('transform', `translate(${mx(e[0])} ${my(e[1])})`); pin.setAttribute('class', w === 'east' ? 'm-pin red' : 'm-pin');
+        pin.appendChild(svgEl('text', { y: w === 'west' ? -10 : -14, x: w === 'west' ? -12 : 0, 'text-anchor': w === 'west' ? 'end' : 'middle' }, String(Math.round(plain(e))))); say(); };
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) return fin();
+      const t = window.setInterval(() => { i = Math.min(path.length - 1, i + 1); const q = path[i];
+        tr.setAttribute('d', path.slice(0, i + 1).map((r, j) => `${j ? 'L' : 'M'} ${mx(r[0])} ${my(r[1])}`).join(' '));
+        pin.setAttribute('transform', `translate(${mx(q[0])} ${my(q[1])})`); if (i >= path.length - 1) { clearInterval(t); fin(); } }, 60);
+    };
+    const roadTest = (a: P, b: P, why?: string) => {
+      const bad = crosses(a, b); L.legs.appendChild(lineEl(a, b, bad ? 'm-road-bad' : 'm-road-ok'));
+      verdict.className = bad ? 'ix-verdict no' : 'ix-verdict yes';
+      verdict.innerHTML = why ?? (bad ? '<b>Fails.</b> The straight road between these two spots runs through the water.' : '<b>Passes</b> for this pair: the straight road stays on land we may build on. Land that passes this road test, for every pair of spots, is a convex set.');
+    };
+    fig.querySelectorAll<HTMLButtonElement>('.run').forEach((b) => b.addEventListener('click', () => run(b.dataset.w as 'west' | 'east')));
+    fig.querySelector('.road')!.addEventListener('click', () => {
+      const w = walkLand(LAKE_WEST_START).pop()!, e = walkLand(LAKE_EAST_START).pop()!;
+      roadTest(e, w, '<b>Fails.</b> The road from the north-shore stop to the west-shore spot runs through the water. Here the fault is not in the bill but in the land.');
+    });
+    fig.querySelector('.clear')!.addEventListener('click', reset);
+    svg.addEventListener('click', (ev) => {
+      const p = mapPoint(svg, ev);
+      if (inLake(p)) { verdict.className = 'ix-verdict no'; verdict.textContent = 'Nothing can be built in the lake. Tap a spot on the land.'; return; }
+      picks.push(p); L.over.appendChild(svgEl('circle', { cx: mx(p[0]), cy: my(p[1]), r: 6, class: 'pick' }));
+      if (picks.length === 2) { roadTest(picks[0], picks[1]); picks = []; }
+    });
+    reset();
+  });
+</script>
+<style>
+  svg.map { cursor: crosshair; }
+  svg :global(.pick) { fill: var(--ink); stroke: #fff; stroke-width: 2; }
+</style>

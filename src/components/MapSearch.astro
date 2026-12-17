@@ -1,0 +1,83 @@
+---
+// Piece 2, the search: it never sees the whole map, only the spot where it stands (the total there, and the pulls).
+// Step the way the sum of the pulls points; when a step goes too far and the total rises, try a smaller step; stop
+// where the pulls cancel. Then shade every spot by its total: the shading agrees.
+---
+<figure class="ix msearch w-wide">
+  <div class="ix-head">
+    <span class="kicker"><span class="int-n">Interactive</span> · the search</span>
+    <div class="ix-row">
+      <button class="ix-btn go run">Start near the eastern towns</button>
+      <label class="ix-toggle"><input type="checkbox" class="shade" /> shade every spot by its total</label>
+    </div>
+  </div>
+  <div class="ix-scroll"><svg class="map" role="img" aria-label="A search walking across the map to the best spot"></svg></div>
+  <div class="ix-out"><span class="say">Tap the map to start the search somewhere else.</span></div>
+</figure>
+<script>
+  import { baseMap, pinEl, pathEl, svgEl, mx, my, mapPoint, plain, pullsAt, sumOf, BEST, type P } from '../lib/warehouse';
+  document.querySelectorAll<HTMLElement>('figure.msearch').forEach((fig) => {
+    const svg = fig.querySelector<SVGSVGElement>('svg.map')!, shade = fig.querySelector<HTMLInputElement>('.shade')!;
+    const say = fig.querySelector('.say')!;
+    let L = baseMap(svg), timer = 0, start: P = [90, 40];
+    // The search, as the film tells it: step along the sum of the pulls; a step that raises the total is refused and
+    // the step is halved; it stops when even tiny steps only go up.
+    const search = (p: P) => {
+      const steps: { p: P; refused?: P }[] = [{ p }]; let h = 8;
+      while (h > 0.01) {
+        const s = sumOf(pullsAt(p)), n = Math.hypot(s[0], s[1]); if (n < 1e-6) break;
+        const q: P = [p[0] + (s[0] / n) * h, p[1] + (s[1] / n) * h];
+        if (plain(q) < plain(p)) { p = q; steps.push({ p }); } else { steps.push({ p, refused: q }); h /= 2; }
+      }
+      return steps;
+    };
+    const paint = () => {
+      L.under.replaceChildren();
+      if (!shade.checked) return;
+      let lo = Infinity, hi = -Infinity; const v: number[][] = [];
+      for (let i = 0; i < 60; i++) { v.push([]); for (let j = 0; j < 30; j++) { const t = plain([-10 + i * 2 + 1, j * 2 + 1]); v[i].push(t); lo = Math.min(lo, t); hi = Math.max(hi, t); } }
+      for (let i = 0; i < 60; i++) for (let j = 0; j < 30; j++) {
+        const k = Math.pow((v[i][j] - lo) / (hi - lo), 0.6);
+        L.under.appendChild(svgEl('rect', { x: mx(-10 + i * 2), y: my(j * 2 + 2), width: 11.6, height: 11.6, 'shape-rendering': 'crispEdges', fill: `rgb(${Math.round(30 + 200 * k)},${Math.round(60 + 175 * k)},${Math.round(110 + 120 * k)})`, opacity: .55 }));
+      }
+      L.under.appendChild(pinEl(BEST, 'm-pin gold', 'darkest spot', 5, 14));
+    };
+    const run = (p: P) => {
+      clearInterval(timer); start = p; L = baseMap(svg); paint();
+      const steps = search(p), trail = pathEl([p], 'm-trail');
+      L.legs.appendChild(trail);
+      const ring = svgEl('circle', { r: 30, class: 'ring' }); L.over.appendChild(ring);
+      const w = pinEl(p, 'm-pin'); L.over.appendChild(w);
+      const ghost = svgEl('circle', { r: 5, class: 'ghost' }); L.over.appendChild(ghost);
+      const arr = svgEl('line', { class: 'sumarrow' }); L.over.appendChild(arr);
+      let i = 0; const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const show = () => {
+        const st = steps[i], q = st.p, s = sumOf(pullsAt(q)), n = Math.hypot(s[0], s[1]);
+        w.setAttribute('transform', `translate(${mx(q[0])} ${my(q[1])})`); ring.setAttribute('cx', String(mx(q[0]))); ring.setAttribute('cy', String(my(q[1])));
+        trail.setAttribute('d', steps.slice(0, i + 1).map((t, k) => `${k ? 'L' : 'M'} ${mx(t.p[0])} ${my(t.p[1])}`).join(' '));
+        if (n > 0.05) { arr.setAttribute('x1', String(mx(q[0]))); arr.setAttribute('y1', String(my(q[1]))); arr.setAttribute('x2', String(mx(q[0]) + (s[0] / n) * 26)); arr.setAttribute('y2', String(my(q[1]) - (s[1] / n) * 26)); arr.setAttribute('opacity', '1'); } else arr.setAttribute('opacity', '0');
+        if (st.refused) { ghost.setAttribute('cx', String(mx(st.refused[0]))); ghost.setAttribute('cy', String(my(st.refused[1]))); ghost.setAttribute('opacity', '1'); say.textContent = 'That step went too far and the total rose: refused. Try a smaller step.'; }
+        else { ghost.setAttribute('opacity', '0'); say.textContent = 'Add up the pulls, and step the way their sum points.'; }
+      };
+      const finish = () => {
+        i = steps.length - 1; show(); ghost.setAttribute('opacity', '0'); w.setAttribute('class', 'm-pin gold');
+        w.appendChild(svgEl('text', { y: -14, 'text-anchor': 'middle' }, String(Math.round(plain(steps[i].p)))));
+        say.textContent = `It stops where the pulls cancel, and even tiny steps only go up: ${Math.round(plain(steps[i].p))} miles a day.${shade.checked ? ' The shading agrees: no spot beats it.' : ''}`;
+      };
+      if (reduce) return finish();
+      timer = window.setInterval(() => { if (i >= steps.length - 1) { clearInterval(timer); finish(); return; } i++; show(); }, 220);
+      show();
+    };
+    fig.querySelector('.run')!.addEventListener('click', () => run([90, 40]));
+    svg.addEventListener('click', (e) => run(mapPoint(svg, e)));
+    shade.addEventListener('change', () => { paint(); if (shade.checked && !timer) say.textContent = 'Darker is lower. Run the search and compare.'; });
+    L = baseMap(svg); paint(); L.over.appendChild(pinEl(start, 'm-pin')); say.textContent = 'Press the button, or tap the map to start the search somewhere else.';
+  });
+</script>
+<style>
+  svg.map { cursor: crosshair; }
+  svg :global(.ring) { fill: none; stroke: var(--ink); stroke-width: 1.4; stroke-dasharray: 4 3; }
+  svg :global(.ghost) { fill: var(--warm); }
+  svg :global(.sumarrow) { stroke: var(--ink); stroke-width: 3; stroke-linecap: round; }
+  .say { font: italic 1.02rem var(--serif); color: var(--ink-2); }
+</style>

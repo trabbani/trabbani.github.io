@@ -1,133 +1,130 @@
 ---
-title: Where should the warehouse go?
-date: 2026-12-16
-dek: One warehouse, five towns, and the first idea of convex optimization.
-summary: A short film on the first idea of convex optimization, the bowl, told through one warehouse, five towns and an AI agent that can only take small steps.
+title: The middle town wins
+date: 2026-12-17T21:00:00Z
+dek: "Part 1 of the warehouse problem: five towns on one road, three answers, and why every town gets one vote."
+summary: For five towns on one road, one truck a day to each, the best spot for the warehouse is not the average of the towns but the middle town, the median, because every town gets one vote.
 status: wip
 topic: convex-optimization
 series: warehouse
 part: 1
-minutes: 7.3075
-youtube: HZhOl7PJonU
+minutes: 6.6241
+youtube: AD0LeZqz7iM
 poster: /posters/where-should-the-warehouse-go.jpg
 ---
-import Stats from '../../components/Stats.astro';
-import Highway from '../../components/Highway.astro';
-import Bowl from '../../components/Bowl.astro';
-import Takeaway from '../../components/Takeaway.astro';
-import TryWarehouse from '../../components/TryWarehouse.astro';
-import VoteStep from '../../components/VoteStep.astro';
-import AgentLaptop from '../../components/AgentLaptop.astro';
-import BetweenTest from '../../components/BetweenTest.astro';
-import Definition from '../../components/Definition.astro';
 import Plate from '../../components/Plate.astro';
+import Takeaway from '../../components/Takeaway.astro';
+import Definition from '../../components/Definition.astro';
+import Stats from '../../components/Stats.astro';
+import RoadTrips from '../../components/RoadTrips.astro';
+import Laptop from '../../components/Laptop.astro';
+import VoteStep from '../../components/VoteStep.astro';
+import RoadV from '../../components/RoadV.astro';
+import FarTown from '../../components/FarTown.astro';
 
-You order something tonight, and it arrives tomorrow morning. It can come that fast because a warehouse sits a short drive away. This post follows the film above: it starts from that warehouse and arrives at the first idea of convex optimization, the bowl. Every number here is one the film says, and every figure you can move.
+<Takeaway label="The claim">For these five towns on one road, the best spot for the warehouse is the middle town, the median, because every town gets one vote. It drives 120 miles a day; the average of the towns drives 136.</Takeaway>
 
-<Plate src="/art/warehouse/doorstep.jpg" alt="A parcel on a doormat on a porch at dawn" caption="Ordered last night, on the doorstep this morning. A warehouse a short drive away makes that possible." />
+This post follows the film above, part 1 of the warehouse problem. Every number here is one the film says, and every figure is drawn from those numbers.
 
-## The problem
+<Plate src="/art/warehouse/doorstep.jpg" alt="A parcel on a doormat on a porch at dawn" caption="You order something tonight, and it's at your door tomorrow morning." />
 
-Amazon has to decide where each new warehouse goes. A warehouse stays put for many years, and trucks leave it every single day, so the spot we pick shapes how many miles those trucks drive, every day, for years.
+## The want
 
-Let's start small: one straight highway, and five towns along it, at miles 0, 10, 20, 30 and 100. Every day, one truck drives from the warehouse to each town. We add up the miles from the warehouse to each of the five towns. Round trips would just double every number, so we count one way. Our goal is the spot with the smallest total.
+You order something tonight, and it's at your door tomorrow morning. Part of the trick is a warehouse, a short drive away. Amazon says its delivery speed comes "primarily from placing products closer to customers" [1].
 
-<Highway best={20} marks={[{ at: 50, label: 'halfway', tone: 'muted' }, { at: 32, label: 'the average', tone: 'muted', row: 1 }, { at: 20, label: 'the middle town', tone: 'accent' }]} caption="Five towns, drawn to scale, and the three guesses." />
+A warehouse stays put for years, and trucks leave it every single day. So where it stands decides how far they drive. So where should Amazon build one?
 
-## Three guesses
+<Plate src="/art/warehouse/warehouse.jpg" alt="A vast warehouse at night, trucks at its loading docks, a road leading away" caption="A warehouse stays put for years, and trucks leave it every single day." />
 
-Where would you build? Try the three guesses from the film, then drag the warehouse anywhere you like. The number over each arc is that truck's miles.
+## Three answers on one road
 
-<TryWarehouse start={50} zoning={false} label="three guesses" presets={[{ at: 50, label: 'Halfway' }, { at: 32, label: 'The average' }, { at: 20, label: 'The middle town' }]} />
+Here's a small version. Five towns on one highway, at mile 0, 10, 20, 30 and 100. Every day, each town gets one truck from the warehouse. We add up the miles the five trucks drive, and we want the smallest total. Round trips would only double every number, so we count one way.
 
-One natural guess is halfway down the highway, at mile 50. From there the trucks drive 50, 40, 30, 20 and 50 miles: **190** a day.
+Where would you build it?
 
-A smarter guess is the average position of the towns. The five mile markers add up to 160; divided by five, that is mile 32, and the total drops to **136**.
+<Plate src="/art/warehouse/highway.jpg" alt="A straight highway across plains at dusk, small lit towns along it" caption="Five towns on one highway." />
 
-Much better. But the middle town, at mile 20, beats both: 20, 10, 0, 10 and 80, which is **120**. It beats the average by sixteen miles, every single day.
+The engineer takes the problem to his AI agent.
 
-<Stats items={[{ value: '190', unit: 'mi', label: 'Halfway · mi 50' }, { value: '136', unit: 'mi', label: 'Average · mi 32' }, { value: '120', unit: 'mi', label: 'Median · mi 20', best: true }]} />
+<Laptop kind="road" you="Five towns on a highway, at mile zero, ten, twenty, thirty, and one hundred. One truck to each, every day, counting each trip one way. Where should the warehouse go, for the fewest miles?" agent={['At mile twenty, the middle town: one hundred twenty miles a day.']} />
 
-## Why the middle town wins
+Most of you probably guessed the average of the towns. The five mile markers add up to 160. Divided by five, that's mile 32. From mile 32, the trucks drive 32, 22, 12, 2 and 68 miles. That's **136**.
 
-Stand at mile 32 and move one mile toward the far town, to mile 33. The far town gets one mile closer; the other four each get one mile farther. One mile saved, four miles added. That move makes things worse. Move west instead, to mile 31, and four towns get closer while only the far town gets farther. We save three miles.
+Some of you guessed halfway down the highway, mile 50. That's 50, 40, 30, 20 and 50 miles: **190**.
 
-So here is the rule: **step toward the side with more towns.** Being far away gives a town no extra pull.
+And the agent's middle town: 20, 10, 0, 10 and 80 miles. **120**.
 
-> Each town gets one vote.
+<RoadTrips start={50} />
 
-Take the steps yourself. Hover a button to see how each town votes before you move.
+<Stats items={[{ value: '190', unit: 'mi', label: 'Halfway · mile 50' }, { value: '136', unit: 'mi', label: 'The average · mile 32' }, { value: '120', unit: 'mi', label: 'The middle town · mile 20', best: true }]} />
+
+The middle town beats the average by sixteen miles, every single day.
+
+## Every town votes
+
+Why does the middle town win? Stand at the average, mile 32, and take one step west, to mile 31. Four towns get a mile closer. Only the far town gets a mile farther. Three miles saved, every day.
+
+It's as if every town votes. Here, four towns vote west and one votes east. The side with more towns wins. So the warehouse keeps walking west, a mile at a time.
+
+Once it passes the town at mile 30, that town votes east too. Now three vote west and two vote east, and each step saves just one mile. Then it reaches mile 20, the middle town. From here, a step either way moves three towns a mile farther, counting the middle town itself. Only two get a mile closer.
+
+Every step from here costs a mile. So it stops. Take the steps yourself; hover a button to see how each town votes before you move.
 
 <VoteStep start={32} />
 
-Keep walking west. Once you pass the town at mile 30 it votes the other way, and each step saves just one mile. At mile 20 you stand right on the middle town. Step either way, and three towns get farther, counting the one you leave; only two get closer. No step lowers the total, so we stop. The middle town has a name: the **median**.
+<Definition term="The median">
 
-## Writing it down
+The middle town has a name: the **median**. For these five towns it is the town at mile 20, with two towns on each side.
 
-Call the warehouse's mile marker $x$. The distance from $x$ to the town at mile 10 is the gap between them, written with two bars, $|x - 10|$. The total is the gap to each town, added up:
+</Definition>
+
+## The whole bill
+
+But the warehouse only ever looked one step to each side. Could a spot far away do better?
+
+To be sure, write the bill down: the total miles the trucks drive each day. Call the warehouse's mile marker $x$. The trip to the town at mile 10 is the gap between $x$ and 10, written with two bars, $|x - 10|$. The bill is the gap to zero, plus the gaps to ten, twenty, thirty and one hundred:
 
 $$
 f(x) = |x - 0| + |x - 10| + |x - 20| + |x - 30| + |x - 100| \tag{1}
 $$
 
-and we want the $x$ that makes it as small as possible.
+Now work it out for every mile of the road, and draw it. Built at mile 0, the trucks drive 160 miles a day. At mile 10, 130. At the middle town, 120. Then it climbs again. At mile 30, 130. At mile 50, 190. At the far town, 340.
 
-## The bowl
+<Stats items={[{ value: '160', label: 'mile 0' }, { value: '130', label: 'mile 10' }, { value: '120', label: 'mile 20', best: true }, { value: '130', label: 'mile 30' }, { value: '190', label: 'mile 50' }, { value: '340', label: 'mile 100' }]} width="wide" />
 
-Now work out the total for every spot on the highway and draw it. Along the bottom is the highway; the height is the total miles from that spot.
+It's a V made of straight pieces. How steeply each piece climbs is the extra miles for each mile we move. Between the middle town and mile 30, three towns are behind us and two ahead: every mile east costs one more mile. From mile 30 to the far town, four are behind and one ahead: every mile costs three. Past the far town, every mile costs five. Walking west is just the same: one mile, then three, then five. The farther we go, the steeper it gets.
 
-<Bowl points={[{ at: 20, best: true, label: 'mile 20: 120, the bottom', dx: 0, dy: 26, anchor: 'middle' }, { at: 32, label: 'mile 32: 136', dx: 12, dy: 22 }, { at: 50, label: 'mile 50: 190', dx: 12, dy: 22 }]} caption="Total miles from each spot. Steep where four towns sit on one side, gentle where the votes are close." />
+<RoadV />
 
-Where four towns are on one side, the curve is steep. Where the votes are close, it's gentle. The curve goes down, then up, and never bends the other way. It is shaped like a bowl, with its bottom at mile 20.
+Does it matter where the warehouse starts? Start it at mile 90, and let it walk by its votes. It walks down the V to mile 20. Start it at mile 0, and it walks east, to mile 20 again. Try both buttons above.
 
-In a bowl, a spot where no small step in either direction goes down can only be the bottom. So if a search stops where no step helps, it has found the best spot. A cost shaped like a bowl has a name.
+The line only climbs away from the middle town, in both directions. Nothing far away can beat it. The middle town is the best spot on the road.
 
-<Definition term="Convex function">
+### The slopes, written out
 
-A cost shaped like a bowl, going down, then up, and never bending the other way, is called **convex**.
+For a spot $x$ between two towns, each town behind us adds one mile for every mile we move away from it, and each town ahead saves one. So a piece's slope is the number of towns behind minus the number ahead. From mile 20 to 30: $3 - 2 = 1$. From 30 to 100: $4 - 1 = 3$. Past 100: $5 - 0 = 5$. To the west of the middle town the same counts give 1 from 20 to 10, 3 from 10 to 0, and 5 beyond. At the middle town itself, a step either way has three towns behind it (the middle town's own trip grows from zero) and two ahead, so both directions cost a mile.
 
-</Definition>
+A side road the film's numbers also hold: with an even number of towns, the best spot can be a whole stretch of road. Add a sixth town at mile 60, with the far town back at 100. Anywhere from mile 20 to mile 30 has three towns on each side; the votes cancel, and every spot in that stretch ties at 160 miles a day.
 
-## Handing it to an agent
+## The far town
 
-Five towns we can check by hand. Real problems have thousands, so an engineer hands the stepping to an AI agent, with one instruction: *start anywhere, step one mile at a time, only if it lowers the total, and stop when no step helps.*
+But surely a town far away should pull harder? Move the town at mile 100 far out, to mile 500.
 
-<AgentLaptop start={90} starts={[0, 90]} />
+The median doesn't move. There are still two towns on each side of it. The bill does grow, to 520 miles, because that one trip is longer. But the best spot is still the middle town.
 
-Starting at mile 90 it walks west and stops at mile 20, with 120 miles. Starting at mile 0 it walks east and stops at mile 20 again. Every town sits on a whole mile, so one-mile steps are enough here. Wherever it starts, the agent ends at the bottom of the bowl.
+The average runs after the far town. The mile markers now add up to 560. Divided by five, that's mile 112.
 
-## Where the agent gets stuck
+<FarTown />
 
-But real land comes with rules. Say no warehouse may stand within three miles of any town. Around each town, the land less than three miles away is off limits. Our best spot, mile 20, is a town, so it's out. Turn on **zoning** on the laptop above and run the agent from mile 90 again.
+A far town gets one vote, like every other town, however far it is. Put the far town back where it was, at mile 100, and the bill is 120 again.
 
-<Highway zone={3} walk={{ from: 90, to: 33 }} marks={[{ at: 90, label: 'start', tone: 'muted' }, { at: 33, label: 'agent stops', sub: '139 mi', tone: 'ink', row: 1 }, { at: 23, label: 'allowed', sub: '123 mi', tone: 'accent' }]} caption="Hatched: within three miles of a town, off limits. The agent walks west from mile 90 and stops at mile 33." />
+## Payoff, and the next question
 
-It walks west and stops at mile 33, next to the zone around the town at 30, with **139** miles. Can't it do better? Mile 23 is allowed too, and its total is only **123**. But to get there, the agent would have to step through the zone around mile 30. So it stopped, sixteen miles a day worse.
+<Takeaway>For these five towns, the best spot is the middle town, the median, because every town gets one vote.</Takeaway>
 
-The cost is still the same bowl. So why did the search fail? Because of where we may build. Here's a second test.
+But real towns sit on a map, not on one road. On a map, where should the warehouse go? That is [part 2](/posts/no-formula-on-a-map/).
 
-<Definition term="Convex set">
+## Sources
 
-When every spot between two allowed spots is allowed, the land passes the test. Such land is called **convex** too.
+The five towns and their miles are a small made-up version, chosen to show the idea; they are not a real network.
 
-</Definition>
-
-Pick two spots we may build on, mile 23 and mile 33. Is every spot between them allowed? No: the zone around mile 30 sits in between. Try other pairs of allowed spots on the same land.
-
-<BetweenTest modes={false} />
-
-## Two tests
-
-So there are two tests. The cost must be a bowl, and the allowed land must be convex.
-
-<Takeaway>When the cost is a bowl and the allowed land is convex, a spot where no small step helps is the best spot.</Takeaway>
-
-Our land failed the second test, and the agent got stuck.
-
-## What comes next
-
-<Plate src="/art/warehouse/region.jpg" alt="A wide valley at dusk with towns, roads and several lit warehouses" caption="The real version: a map, thousands of towns, many warehouses at once." />
-
-Amazon's real version isn't one highway. It's a map, with thousands of towns and many warehouses at once. Each town is served by its closest warehouse. Move one warehouse, and some towns switch to another. Then even the cost stops being one bowl.
-
-So which costs are bowls? Which kinds of allowed land are convex? And when a problem fails a test, what can we still promise? Those are the questions of convex optimization, and the next parts of this series take them up.
+1. Doug Herrington, "How Amazon is delivering at its fastest speeds ever", *About Amazon*, 31 July 2023. [aboutamazon.com](https://www.aboutamazon.com/news/operations/doug-herrington-amazon-prime-delivery-speed).

@@ -1,0 +1,107 @@
+---
+title: No formula on a map
+date: 2026-12-17T21:01:00Z
+dek: "Part 2 of the warehouse problem: five towns on a map, five pulls, and a search that follows them."
+summary: On a map, every town still pulls the warehouse toward itself with the same strength, each in its own direction. The best spot is where the five pulls cancel. No formula built from arithmetic and square roots gives it, so a search follows the pulls, to 207 miles a day.
+status: wip
+topic: convex-optimization
+series: warehouse
+part: 2
+minutes: 5.1702
+youtube: 688ULFTApnI
+poster: /posters/no-formula-on-a-map.jpg
+---
+import Plate from '../../components/Plate.astro';
+import Takeaway from '../../components/Takeaway.astro';
+import Stats from '../../components/Stats.astro';
+import Laptop from '../../components/Laptop.astro';
+import MapPulls from '../../components/MapPulls.astro';
+import MapSearch from '../../components/MapSearch.astro';
+
+<Takeaway label="The claim">On a map, every town pulls the warehouse toward itself with the same strength, each in its own direction. The best spot is where the five pulls cancel. No formula gives it, so a search follows the pulls: 207 miles a day, against 222 for the average of the towns and 230 for the crossing of the middles.</Takeaway>
+
+This post follows the film above, part 2 of the warehouse problem. Every number here is one the film says, and every figure is drawn from the film's towns.
+
+## The recap, and the map
+
+On a road, the best spot is the middle town: every town gets one vote ([part 1](/posts/where-should-the-warehouse-go/)). But real towns sit on a map, not on one road. On a map, where should the warehouse go?
+
+<Plate src="/art/warehouse/fieldmap.jpg" alt="Farmland seen from straight above at dusk, fields and lanes, no towns" caption="The map: farmland seen from above, at dusk." />
+
+Here are five towns on a map. Three in the west, close together. Two far in the east. Each truck now drives in a straight line, as the crow flies. We still want the fewest miles a day.
+
+Where would you build it?
+
+## One answer, two tricks
+
+Two tricks come to mind. The average of the towns: average their east positions, and their north positions. Or the road's trick, twice: the middle position east to west, and the middle position north to south. Put the warehouse where they cross.
+
+The engineer takes the map to his AI agent.
+
+<Laptop kind="map" you="Five towns on a map. Here are their positions. One truck to each, every day, in a straight line. Where should the warehouse go, for the fewest miles?" agent={['Near the western towns, but at none of them: two hundred seven miles a day.']} />
+
+The agent's spot: 207. Now the two tricks. The average of the towns gives 222. The crossing of the middles gives 230.
+
+<Stats items={[{ value: '207', unit: 'mi', label: "The agent's spot", best: true }, { value: '222', unit: 'mi', label: 'The average of the towns' }, { value: '230', unit: 'mi', label: 'The crossing of the middles' }]} />
+
+## How one town pulls on a map
+
+Both tricks lose, and the best spot isn't even at a town. Why? On the road, every town pulled the warehouse toward itself. So look at how one town pulls on a map.
+
+Take a small step straight toward a town, and its trip gets shorter by the whole step. Take it at right angles, and the trip barely changes. In between, split the step in two parts: one toward the town, and one across. The part toward the town shortens the trip by its own length. The part across adds almost nothing, if the step is small.
+
+So every town still pulls with the same strength, as on the road. Only now, each town pulls in its own direction.
+
+Now take one small step. Each trip shrinks by the step's part along that town's arrow, and a part pointing away counts as a cost. Line the five arrows up end to end. The arrow from the first tail to the last tip is their sum. The five parts add up to the step's part along their sum, times how long the sum is. So the total shrinks fastest when the step points along the sum.
+
+## The pulls at three spots
+
+At the average, the three western towns outpull the two in the east. The sum points west, and a little south. A small step that way saves miles, so the average can't be the best.
+
+At the crossing of the middles, the sum points south, and a little east. That spot can't be the best either.
+
+At the best spot, the five pulls cancel. This spot isn't at a town, so every town has a direction to pull. End to end, the arrows close into a loop, and their sum is nothing. No small step helps.
+
+<MapPulls />
+
+Try the three buttons, then drag the warehouse anywhere. Step along the sum from any spot, and the total drops each time, until the loop closes at the agent's spot.
+
+### The pulls, written out
+
+Call the warehouse's spot $p$ and the towns $t_1, \dots, t_5$. The bill is the five straight-line distances added up:
+
+$$
+f(p) = \lVert p - t_1 \rVert + \lVert p - t_2 \rVert + \lVert p - t_3 \rVert + \lVert p - t_4 \rVert + \lVert p - t_5 \rVert \tag{1}
+$$
+
+Town $i$'s arrow $u_i$ points from $p$ toward $t_i$ and has length one: every town pulls with the same strength. A small step $s$ shortens town $i$'s trip by about its part along that arrow, $s \cdot u_i$ (the part across adds almost nothing). So the total changes by about
+
+$$
+f(p + s) - f(p) \approx -\,(s \cdot u_1 + \dots + s \cdot u_5) = -\,s \cdot U, \qquad U = u_1 + \dots + u_5 \tag{2}
+$$
+
+and $s \cdot U$ is the step's part along the sum, times how long the sum is. For steps of one size, the drop is largest when $s$ points along $U$. Where the pulls cancel, $U = 0$, and no small step helps.
+
+## No formula, so a search
+
+So the best spot is where the pulls cancel. How did the agent find it? On the road, a simple rule gave it: the middle town. On a map, no formula built from arithmetic and square roots gives the spot. Mathematicians have proved it, for maps in general [1].
+
+That's why the agent searched. Here is how a search works. The search never sees the whole map. It only knows the spot where it stands: the total there, and the pulls.
+
+Start somewhere, say near the eastern towns. Add up the pulls, and step the way their sum points, where the total drops fastest. Add them again, and step again. When a step goes too far and the total rises, try a smaller step. Stop where the pulls cancel, and even tiny steps only go up. Two hundred seven.
+
+<MapSearch />
+
+On the road, we drew the whole bill to be sure. With one warehouse on a map, we can do the same, and shade every spot by its total. The shading agrees. No spot we shaded beats the one the search found.
+
+## Payoff, and the next question
+
+<Takeaway>So on a map, the best spot is where the five pulls cancel. Following the pulls, a search finds it: 207 miles a day.</Takeaway>
+
+With many warehouses, there are far too many spots to shade. Can a search stop, sure of itself, and be wrong? That is [part 3](/posts/can-a-search-stop-sure-and-be-wrong/).
+
+## Sources
+
+The five towns are made up to show the idea; they are not a real network.
+
+1. Chanderjit Bajaj, "The algebraic degree of geometric optimization problems", *Discrete & Computational Geometry* 3:177–191, 1988. [doi:10.1007/BF02187906](https://doi.org/10.1007/BF02187906).

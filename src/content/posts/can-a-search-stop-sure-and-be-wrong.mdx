@@ -1,0 +1,110 @@
+---
+title: Can a search stop, sure of itself, and be wrong?
+date: 2026-12-17T21:02:00Z
+dek: "Part 3 of the warehouse problem: two bills for the same five towns, one bowl, two valleys, and the string test."
+summary: A search stops where no small step helps. On a bill with two valleys it can stop, sure of itself, and be wrong. The string test tells a bowl, a convex function, from a bill with valleys, without seeing the whole shape.
+status: wip
+topic: convex-optimization
+series: warehouse
+part: 3
+minutes: 5.2421
+youtube: WsNv-Igip-w
+poster: /posters/can-a-search-stop-sure-and-be-wrong.jpg
+---
+import Plate from '../../components/Plate.astro';
+import Takeaway from '../../components/Takeaway.astro';
+import Definition from '../../components/Definition.astro';
+import Stats from '../../components/Stats.astro';
+import Laptop from '../../components/Laptop.astro';
+import TwoBills from '../../components/TwoBills.astro';
+import StringCut from '../../components/StringCut.astro';
+
+<Takeaway label="The claim">Yes: a search stops where no small step helps, and when the bill has two valleys it can stop, sure of itself, and be wrong. One failed string shows the bill isn't a bowl. A bill whose surface never rises above any string is a bowl: a convex function.</Takeaway>
+
+This post follows the film above, part 3 of the warehouse problem. Every number here is one the film says, and every figure is drawn from the film's towns and bills.
+
+## Why we need a guarantee
+
+One warehouse, five towns on a map: a search stops at 207 miles a day ([part 2](/posts/no-formula-on-a-map/)). With many warehouses, there are far too many spots to shade. Can a search stop, sure of itself, and be wrong?
+
+Real problems choose many numbers at once. A warehouse's place takes two numbers: how far east, and how far north. Ten warehouses means twenty numbers. Try just one hundred values for each number. Each new number multiplies the choices by a hundred, twenty times over. That makes a one followed by forty zeros:
+
+$$
+100^{20} = 10^{40} \tag{1}
+$$
+
+Check a billion every second, and it would take more than ten trillion times the age of the universe.
+
+<Stats items={[{ value: '20', label: 'numbers for ten warehouses' }, { value: '10⁴⁰', label: 'choices, 100 values each' }, { value: '> 10¹³', label: 'ages of the universe, at a billion a second' }]} />
+
+The arithmetic: $10^{40}$ choices at $10^{9}$ a second is $10^{31}$ seconds. The universe is about 13.8 billion years old [1], about $4.4 \times 10^{17}$ seconds, so that is about $2 \times 10^{13}$ ages of the universe: more than ten trillion.
+
+So we can't look everywhere. The search stops where no small step helps. But that only speaks for the ground around its feet. We need a guarantee: a way to know, from that one spot, that nothing better hides anywhere.
+
+## Two bills, two searches each
+
+So back to one warehouse and five towns, where we can still check every spot. Can a search stop, sure of itself, and be wrong?
+
+Bills aren't always plain miles. Say a partner carrier takes every truck trip longer than forty miles. It charges a flat price, the same as forty miles of driving. Now there are two bills. The plain bill, where every mile counts. And the capped bill, where no trip costs more than forty miles:
+
+$$
+\text{plain}(p) = \sum_{i=1}^{5} \lVert p - t_i \rVert, \qquad \text{capped}(p) = \sum_{i=1}^{5} \min\big(\lVert p - t_i \rVert,\ 40\big) \tag{2}
+$$
+
+The engineer has the same worry about his agent's search. On each bill, will a search from the east and one from the west stop at the same spot?
+
+<Laptop you="I have two bills for the same five towns. The plain one counts every mile. The capped one charges at most forty miles a trip. Start it from the east and from the west, and tell me where each one stops." agent={['On the plain bill, both searches stopped at the same spot: two hundred seven. On the capped bill, the western search stopped at a western town: one hundred ten miles a day. The eastern search stopped between the two eastern towns: one hundred forty-one.']} />
+
+One hundred ten is lower than one hundred forty-one. So the eastern search stopped, sure of itself, and wrong. Run the four searches yourself:
+
+<TwoBills />
+
+## The shape: one bowl, two valleys
+
+The difference is the shape. Lift each bill over its map, so the height above each spot is its total (turn on the shading above: darker is lower). The plain bill looks like one bowl. Both searches slid to the same bottom. The capped bill has two valleys, with a high stretch between them.
+
+On the floor of the eastern valley, the three western towns are more than forty miles away. Their price is flat, so they don't pull at all. The two eastern trips together can't be shorter than the straight road between those towns, about twenty-one miles. Here, they are exactly that. Three flat forties and twenty-one:
+
+$$
+3 \times 40 + 21 = 141 \tag{3}
+$$
+
+<Plate src="/art/warehouse/valley.jpg" alt="A wide green valley at dusk seen from its rim, farms and mist on its slopes" caption="The plain bill's bowl, as a painted valley at dusk." />
+
+## The string test
+
+Here, with one warehouse, we can see each shape whole. With many warehouses at once, we never could. So we need a test for the shape that doesn't need the whole picture.
+
+Here's one. Pick two spots on the map. Above each, the surface has a height. Stretch a string between those two heights. Take these two. The average of the five towns is at 222. A spot just east of the north-west town, the crossing of the middles, is at 230.
+
+Halfway between them, the string is at the average of the two heights: 226. The surface there is the bill at the halfway spot itself: 216, under the string. And the surface stays at or under the string the whole way across.
+
+<StringCut />
+
+<Definition term="Convex function">
+
+If the surface never rises above the string, for every pair of spots, the shape is a bowl. Mathematicians call it a **convex function**.
+
+</Definition>
+
+In symbols: for any two spots $a$ and $b$, and any share of the way $\theta$ between 0 and 1,
+
+$$
+f\big((1 - \theta)\, a + \theta\, b\big) \le (1 - \theta)\, f(a) + \theta\, f(b) \tag{4}
+$$
+
+The left side is the surface at that share of the way; the right side is the string there. At $\theta = \tfrac12$ on the plain bill: $216 \le \tfrac12 (222 + 230) = 226$.
+
+Now the capped bill. Stretch a string between its two stops: 110 in the west, 141 in the east. Halfway along, the surface is at 197. That's above both ends of the string. The high stretch between the valleys pokes through, and the capped bill fails. Pick the capped bill in Interactive 3 to see it.
+
+## Payoff, and the next question
+
+<Takeaway>So yes: a search can stop, sure of itself, and be wrong, when the bill has two valleys. One failed string shows the bill isn't a bowl.</Takeaway>
+
+But if a bill passes every string, why should that make the search right? That is [part 4](/posts/why-the-bowl-can-be-trusted/).
+
+## Sources
+
+The towns, the forty-mile cap and the partner carrier are made up to show the idea.
+
+1. Planck Collaboration, "Planck 2018 results. VI. Cosmological parameters", *Astronomy & Astrophysics* 641, A6, 2020 (the age of the universe, 13.8 billion years). [arXiv:1807.06209](https://arxiv.org/abs/1807.06209).

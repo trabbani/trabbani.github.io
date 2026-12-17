@@ -1,0 +1,62 @@
+---
+// Piece 4, test one, step by step: why, in a bowl, the place where the search stops is the best spot. A diagram, not
+// the real bill (as in the film); dashed means imagined.
+const steps = [
+  'Here is the search, stopped in a bowl. Suppose a better spot hides somewhere, lower than the stop.',
+  'Stretch the string from the stop to that spot. The far end is lower, so the string slopes down the whole way.',
+  'In a bowl, the surface lies at or under the string. So right next to the stop, in that direction, the surface is already lower than the stop.',
+  'However small the step, it goes down.',
+  'But the search stopped because no small step went down, in any direction. Both can\'t be true.',
+  'So the better spot can\'t exist. In a bowl, the place where the search stops is the best spot on the whole map.',
+];
+---
+<figure class="ix proof w-wide" data-n={steps.length}>
+  <div class="ix-head">
+    <span class="kicker"><span class="int-n">Interactive</span> · test one, one step at a time</span>
+    <div class="ix-row"><button class="ix-btn back">← Back</button><span class="cnt"></span><button class="ix-btn go next">Next →</button></div>
+  </div>
+  <div class="ix-scroll">
+    <svg viewBox="0 0 680 260" role="img" aria-label="A diagram of a bowl, the search's stop, and an imagined lower spot">
+      <path d="M 60 30 Q 340 330 620 30" class="bowl" />
+      <g class="s s0 s1 s2 s3 s4"><circle cx="560" cy="200" r="8" class="better" /><text x="560" y="228" text-anchor="middle" class="lb">a better spot?</text></g>
+      <g class="s s1 s2 s3 s4"><line x1="340" y1="180" x2="560" y2="200" class="string" /></g>
+      <g class="s s2 s3 s4"><path d="M 340 180 Q 380 190 420 200" class="dip" /></g>
+      <g class="s s3 s4"><circle cx="372" cy="187" r="4.5" class="stepd" /><circle cx="356" cy="184" r="4" class="stepd" /></g>
+      <g class="s s4"><circle cx="356" cy="184" r="10" class="redring" /></g>
+      <circle cx="340" cy="180" r="9" class="walker" />
+      <text x="340" y="162" text-anchor="middle" class="lb wl">the stop</text>
+    </svg>
+  </div>
+  <ol class="caps">{steps.map((s) => <li>{s}</li>)}</ol>
+</figure>
+<script>
+  document.querySelectorAll<HTMLElement>('figure.proof').forEach((fig) => {
+    const n = Number(fig.dataset.n); let i = 0;
+    const caps = [...fig.querySelectorAll('.caps li')];
+    const draw = () => {
+      fig.querySelectorAll<SVGGElement>('.s').forEach((g) => g.style.display = g.classList.contains(`s${i}`) ? '' : 'none');
+      caps.forEach((c, k) => c.classList.toggle('on', k === i));
+      fig.classList.toggle('done', i === n - 1);
+      fig.querySelector('.cnt')!.textContent = `${i + 1} / ${n}`;
+      (fig.querySelector('.back') as HTMLButtonElement).disabled = i === 0; (fig.querySelector('.next') as HTMLButtonElement).disabled = i === n - 1;
+    };
+    fig.querySelector('.back')!.addEventListener('click', () => { i = Math.max(0, i - 1); draw(); });
+    fig.querySelector('.next')!.addEventListener('click', () => { i = Math.min(n - 1, i + 1); draw(); });
+    draw();
+  });
+</script>
+<style>
+  .bowl { fill: none; stroke: #2a7aa8; stroke-width: 3; }
+  .better { fill: none; stroke: var(--ink-2); stroke-width: 2; stroke-dasharray: 3 3; }
+  .string { stroke: #d49b12; stroke-width: 2.4; }
+  .dip { fill: none; stroke: #2a7aa8; stroke-width: 2.4; stroke-dasharray: 5 4; }
+  .stepd { fill: var(--accent); }
+  .redring { fill: none; stroke: var(--warm); stroke-width: 3; }
+  .walker { fill: var(--accent); stroke: #fff; stroke-width: 2; }
+  .done .walker { fill: #d49b12; }
+  .lb { font: 13px var(--sans); fill: var(--ink-2); }
+  .cnt { font: .85rem var(--mono); color: var(--muted); }
+  .caps { margin: .6rem 0 0; padding-left: 1.4rem; font: .98rem/1.5 var(--sans); color: var(--muted); }
+  .caps li { margin: .2rem 0; }
+  .caps li.on { color: var(--ink); font-weight: 500; }
+</style>

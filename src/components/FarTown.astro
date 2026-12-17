@@ -1,0 +1,56 @@
+---
+// Piece 1, the far town: move the town at mile 100 out to mile 500. The median stays, the average runs after it.
+const W = 680, L = 30, R = 650, Y = 118;
+---
+<figure class="ix fartown w-wide">
+  <div class="ix-head">
+    <span class="kicker"><span class="int-n">Interactive</span> · the far town</span>
+    <div class="ix-row"><button class="ix-btn ft on" data-far="100">Far town at mile 100</button><button class="ix-btn ft" data-far="500">Move it to mile 500</button></div>
+  </div>
+  <div class="ix-scroll">
+    <svg viewBox={`0 0 ${W} 190`} role="img" aria-label="Five towns on a road; the median and the average">
+      <line x1={L} y1={Y} x2={R} y2={Y} stroke="var(--ink)" stroke-width="1.6" />
+      <g class="ticks"></g>
+      <g class="towns"></g>
+      <g class="pin med"><line y1="-62" y2="-8" /><circle r="7" /><text y="-70" text-anchor="middle">the median</text></g>
+      <g class="pin avg"><line y1="-30" y2="-8" /><circle r="7" /><text y="-38" text-anchor="middle">the average</text></g>
+    </svg>
+  </div>
+  <div class="ix-out out"></div>
+</figure>
+<script>
+  import { roadBill } from '../lib/warehouse';
+  document.querySelectorAll<HTMLElement>('figure.fartown').forEach((fig) => {
+    const L = 30, R = 650, Y = 118, NS = 'http://www.w3.org/2000/svg';
+    const el = (t: string, a: Record<string, any>, s?: string) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, String(a[k])); if (s !== undefined) e.textContent = s; return e; };
+    const draw = (far: number) => {
+      const towns = [0, 10, 20, 30, far], span = far === 100 ? 100 : 500, x = (m: number) => L + (m / span) * (R - L);
+      const avg = towns.reduce((a, b) => a + b, 0) / 5;
+      const tk = fig.querySelector('.ticks')!; tk.replaceChildren();
+      (far === 100 ? [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100] : [0, 100, 200, 300, 400, 500]).forEach((m) => {
+        tk.appendChild(el('line', { x1: x(m), x2: x(m), y1: Y + 5, y2: Y + 10, stroke: 'var(--muted)' }));
+        tk.appendChild(el('text', { x: x(m), y: Y + 26, 'text-anchor': 'middle', class: 'num' }, String(m)));
+      });
+      const tg = fig.querySelector('.towns')!; tg.replaceChildren();
+      towns.forEach((t) => {
+        tg.appendChild(el('circle', { cx: x(t), cy: Y, r: 6, fill: '#fff', stroke: 'var(--ink)', 'stroke-width': 2 }));
+        if (t !== 20 && far === 100) tg.appendChild(el('text', { x: x(t), y: Y + 48, 'text-anchor': 'middle', class: t < 20 ? 'bw' : 'be' }, t < 20 ? '←' : '→'));
+      });
+      fig.querySelector('.med')!.setAttribute('transform', `translate(${x(20)} ${Y})`);
+      fig.querySelector('.avg')!.setAttribute('transform', `translate(${x(avg)} ${Y})`);
+      fig.querySelector('.out')!.innerHTML = `The median stays at <b>mile 20</b>: two towns on each side of it. Its bill: <span class="big">${roadBill(20, towns)}</span> miles a day.<br>The average: ${towns.join(' + ')} = ${towns.reduce((a, b) => a + b, 0)}, divided by five: <b>mile ${avg}</b>.`;
+      fig.querySelectorAll<HTMLButtonElement>('.ft').forEach((b) => b.classList.toggle('on', Number(b.dataset.far) === far));
+    };
+    fig.querySelectorAll<HTMLButtonElement>('.ft').forEach((b) => b.addEventListener('click', () => draw(Number(b.dataset.far))));
+    draw(100);
+  });
+</script>
+<style>
+  .pin line { stroke-width: 1.4; stroke-dasharray: 3 3; }
+  .pin text { font: 600 12px var(--sans); }
+  .med circle { fill: #d49b12; stroke: #fff; stroke-width: 2; } .med line { stroke: #d49b12; } .med text { fill: #b07a12; }
+  .avg circle { fill: var(--accent); stroke: #fff; stroke-width: 2; } .avg line { stroke: var(--accent); } .avg text { fill: var(--accent); }
+  .avg { transition: transform .6s; }
+  :global(.fartown .bw) { font: 700 15px var(--sans); fill: #2f8a4f; }
+  :global(.fartown .be) { font: 700 15px var(--sans); fill: var(--warm); }
+</style>

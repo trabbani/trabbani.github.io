@@ -1,0 +1,99 @@
+---
+title: Two warehouses
+date: 2026-12-17T21:05:00Z
+dek: "Part 6 of the warehouse problem: when each town goes to the nearer warehouse, the bowl breaks, and fifteen splits bring the guarantee back."
+summary: With two warehouses, each town served by the nearer one, the bill is no longer a bowl, and a search can stop with a warehouse idle. Cutting by who serves whom gives fifteen splits, each a bowl; searching every split gives fifty-one miles a day, guaranteed.
+status: wip
+topic: convex-optimization
+series: warehouse
+part: 6
+minutes: 5.864
+youtube: uCJt8tLUzk4
+poster: /posters/two-warehouses.jpg
+---
+import Plate from '../../components/Plate.astro';
+import Takeaway from '../../components/Takeaway.astro';
+import Stats from '../../components/Stats.astro';
+import Laptop from '../../components/Laptop.astro';
+import TwoWarehouses from '../../components/TwoWarehouses.astro';
+import SplitCards from '../../components/SplitCards.astro';
+
+<Takeaway label="The claim">With two warehouses, each town served by the nearer one, the bill is no longer a bowl, and a search can stop with a warehouse idle (207 miles a day). Cut by who serves whom: fifteen splits, each a bowl. Searching every split gives fifty-one miles a day, guaranteed. For big problems the splits are far too many, so people use many starts, with no guarantee.</Takeaway>
+
+This post follows the film above, part 6 and the last of the warehouse problem. Every number here is one the film says.
+
+## The recap, and two warehouses
+
+On the open map, one warehouse's best is 207 miles a day. Its bill is a bowl ([part 4](/posts/why-the-bowl-can-be-trusted/)). With a second warehouse, would the search still find the best? [Part 5](/posts/the-lake/) ended on that question.
+
+To see the new trouble on its own, take the lake away. Now add a second warehouse, and serve each town from whichever is nearer. Two warehouses should beat 207. Will the search find that?
+
+## Two searches
+
+<Laptop kind="two" you="No lake this time: the open map. Two warehouses, and each town gets its truck from the nearer one. Start the search from my one-warehouse spot, with the new warehouse in the south-west corner. Then start warehouse one in the middle of the county instead. Where does each one stop?" agent={['From your start, it stopped right away: two hundred seven. The new warehouse stayed in the corner and served no town.', 'From the middle, it stopped at fifty-one: one warehouse at a western town, one between the two eastern towns.']} />
+
+Two hundred seven is what one warehouse gave on its own, and fifty-one is far lower. The second warehouse did nothing, and the search still stopped. Why?
+
+## Why it stopped, and why the bill isn't a bowl
+
+A warehouse that serves no town feels no pull at all. Every town is clearly nearer warehouse one. So small moves of either warehouse, or both, don't change who serves whom. Warehouse one already sits where its five pulls cancel. So no small step helps.
+
+In a bowl, a stop is always the best spot. This stop isn't, so this bill can't be a bowl. The string test shows it too.
+
+A choice is now two places at once. Take one choice: warehouse one by the western towns, and warehouse two between the eastern towns. That's fifty-one miles a day. Now swap their names. Warehouse two by the western towns, and warehouse one in the east. Same places, same fifty-one.
+
+Stretch a string between the two choices: both ends are at fifty-one. In a bowl, the surface never rises above the string, so halfway the bill could be at most fifty-one. How high is it?
+
+Halfway between the two choices, each warehouse moves halfway to the other's place. Both meet halfway between the two places: two hundred thirty miles a day. That's far above the string. Halfway, both warehouses stand on the same spot, far from every town.
+
+<TwoWarehouses />
+
+Serving each town from the nearer of two warehouses breaks the bowl. In symbols, with the warehouses at $w_1$ and $w_2$:
+
+$$
+F(w_1, w_2) = \sum_{i=1}^{5} \min\big(\lVert w_1 - t_i \rVert,\ \lVert w_2 - t_i \rVert\big) \tag{1}
+$$
+
+and the swap gives $F(a, b) = F(b, a) = 51$ while, halfway, $F\big(\tfrac{a+b}{2}, \tfrac{a+b}{2}\big) = 230 > 51$.
+
+## Cut by who serves whom
+
+When the land failed, we cut it into pieces that pass the road test. Here we cut again, but not the land. We cut by who serves whom.
+
+Decide first which towns warehouse one serves, and which towns warehouse two serves. Then each warehouse's bill is just the one-warehouse bill for its own towns: a bowl. Both searches can be trusted.
+
+How many ways can five towns be split between two warehouses? Each town goes to one group or the other. That's two choices for each town. Drop the two where one warehouse gets no town; we come back to those. Swapping the groups' names gives the same split, so count each one once:
+
+$$
+2 \times 2 \times 2 \times 2 \times 2 = 32, \qquad \frac{32 - 2}{2} = 15 \tag{2}
+$$
+
+Search each split, and take the smallest: fifty-one miles a day. The three western towns, and the two eastern towns.
+
+<SplitCards />
+
+## Why the best split is the best of all
+
+Whatever two places we pick, each town goes to the nearer one. If both warehouses serve towns, that sorts the towns into one of these splits. Then those two places cost at least that split's best. If one warehouse serves no town, it's the one-warehouse bill: 207 at best.
+
+And at the best split's two places, each town may switch to its nearer warehouse. That only shortens a trip, or leaves it the same. So the smallest of the fifteen, fifty-one, is the best of all.
+
+Now fifty-one comes with a guarantee.
+
+<Stats items={[{ value: '207', unit: 'mi', label: 'One warehouse idle' }, { value: '15', label: 'splits, each a bowl' }, { value: '51', unit: 'mi', label: 'The best split, guaranteed', best: true }]} />
+
+## Too many splits
+
+But take a hundred towns and ten warehouses. The ways to split them make about three followed by ninety-three zeros, about $3 \times 10^{93}$. Checking every split is back to looking everywhere.
+
+So for problems this big, people start the search from many places and keep the lowest stop. Each extra start can only lower the best stop kept, or leave it. But every start only sees around its feet, so all of them can miss a cheaper stop. There's no guarantee.
+
+## Payoff
+
+<Plate src="/art/warehouse/fieldmap.jpg" alt="Farmland seen from straight above at dusk" caption="The open map at dusk." />
+
+Here, one search stopped at 207, with a warehouse idle. Every pair of places falls into one of the fifteen splits, or leaves a warehouse idle. We searched them all.
+
+<Takeaway>For big problems, many starts give a good stop, but no guarantee. For these five towns, two warehouses can do fifty-one miles a day, guaranteed, because we checked every split.</Takeaway>
+
+That's the end of the warehouse problem. The [series page](/series/warehouse/) lists all six parts.

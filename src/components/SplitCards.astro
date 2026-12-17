@@ -1,0 +1,62 @@
+---
+// Piece 6, cut by who serves whom: the fifteen ways to split five towns between two warehouses. Each card shows its two
+// groups (as in the film, no number on a card); pick one to see its two bowls' best places. The winner: 51.
+import { splits, MAP } from '../lib/warehouse';
+const S = splits();
+const best = S.reduce((b, s, i) => (s.total < S[b].total ? i : b), 0);
+const cx = (x: number) => 6 + (x / 100) * 68, cy = (y: number) => 44 - ((y - 15) / 35) * 34;
+---
+<figure class="ix splits w-wide" data-best={best}>
+  <div class="ix-head">
+    <span class="kicker"><span class="int-n">Interactive</span> · fifteen splits</span>
+    <div class="ix-row"><button class="ix-btn go all">Search every split</button></div>
+  </div>
+  <div class="grid">
+    {S.map((s, i) => (
+      <button class="card" data-i={i} aria-label={`Split ${i + 1}`}>
+        <svg viewBox="0 0 80 50" aria-hidden="true">{MAP.map((t, k) => <circle cx={cx(t[0])} cy={cy(t[1])} r="3.3" class={s.a.includes(k) ? 'ga' : 'gb'} />)}</svg>
+        <span class="v">{i === best ? '' : ''}</span>
+      </button>
+    ))}
+  </div>
+  <div class="ix-scroll"><svg class="map" role="img" aria-label="The chosen split's two warehouses and the towns each serves"></svg></div>
+  <div class="ix-verdict"></div>
+</figure>
+<script>
+  import { baseMap, pinEl, svgEl, mx, my, splits, MAP } from '../lib/warehouse';
+  document.querySelectorAll<HTMLElement>('figure.splits').forEach((fig) => {
+    const S = splits(), best = Number(fig.dataset.best), svg = fig.querySelector<SVGSVGElement>('svg.map')!, verdict = fig.querySelector<HTMLElement>('.ix-verdict')!;
+    const cards = [...fig.querySelectorAll<HTMLButtonElement>('.card')];
+    let timer = 0;
+    const pick = (i: number) => {
+      const s = S[i], L = baseMap(svg, { county: true });
+      MAP.forEach((t, k) => { const a = s.a.includes(k) ? s.pa : s.pb;
+        L.legs.appendChild(svgEl('line', { x1: mx(t[0]), y1: my(t[1]), x2: mx(a[0]), y2: my(a[1]), class: s.a.includes(k) ? 'leg1' : 'leg2' })); });
+      L.over.appendChild(pinEl(s.pa, 'm-pin gold')); L.over.appendChild(pinEl(s.pb, 'm-pin two'));
+      cards.forEach((c, k) => c.classList.toggle('on', k === i));
+      if (i === best) { cards[i].classList.add('win'); cards[i].querySelector('.v')!.textContent = '51';
+        verdict.className = 'ix-verdict yes'; verdict.innerHTML = '<b>Fifty-one miles a day:</b> the three western towns, and the two eastern towns. The smallest of the fifteen.'; }
+      else { verdict.className = 'ix-verdict'; verdict.textContent = 'Each warehouse\'s bill is just the one-warehouse bill for its own towns: a bowl. Both searches can be trusted.'; }
+    };
+    cards.forEach((c, i) => c.addEventListener('click', () => { clearInterval(timer); pick(i); }));
+    fig.querySelector('.all')!.addEventListener('click', () => {
+      clearInterval(timer); let i = 0; if (matchMedia('(prefers-reduced-motion: reduce)').matches) return pick(best);
+      timer = window.setInterval(() => { pick(i); if (++i >= S.length) { clearInterval(timer); setTimeout(() => pick(best), 500); } }, 260);
+    });
+    baseMap(svg, { county: true });
+    verdict.textContent = 'Decide first which towns warehouse one serves, and which towns warehouse two serves.';
+  });
+</script>
+<style>
+  .grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: .45rem; margin-bottom: .8rem; }
+  .card { position: relative; background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: .3rem; cursor: pointer; }
+  .card:hover { border-color: var(--ink-2); }
+  .card.on { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
+  .card.win { border-color: #d49b12; box-shadow: 0 0 0 2px #d49b12; }
+  .card svg { width: 100%; height: auto; display: block; }
+  .card .ga { fill: #d49b12; } .card .gb { fill: #7b4fd6; }
+  .v { position: absolute; right: .35rem; bottom: .15rem; font: 600 .85rem var(--sans); color: #b07a12; }
+  svg :global(.leg1) { stroke: #d49b12; stroke-width: 1.6; stroke-dasharray: 4 3; }
+  svg :global(.leg2) { stroke: #7b4fd6; stroke-width: 1.6; stroke-dasharray: 4 3; }
+  @media (max-width: 560px) { .grid { grid-template-columns: repeat(3, 1fr); } }
+</style>

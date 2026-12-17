@@ -1,0 +1,106 @@
+---
+title: Why the bowl can be trusted
+date: 2026-12-17T21:03:00Z
+dek: "Part 4 of the warehouse problem: why a stop in a bowl is the best spot, and why the plain bill is a bowl."
+summary: In a bowl, the place where the search stops is the best spot on the whole map, because if a better spot existed, the first small step toward it would go down. The plain bill is a bowl because each town's cone passes every string, and cones added up still pass. A cap breaks that one step.
+status: wip
+topic: convex-optimization
+series: warehouse
+part: 4
+minutes: 5.3019
+youtube: FY6rT90RUR4
+poster: /posters/why-the-bowl-can-be-trusted.jpg
+---
+import Plate from '../../components/Plate.astro';
+import Takeaway from '../../components/Takeaway.astro';
+import ProofSteps from '../../components/ProofSteps.astro';
+import ConeString from '../../components/ConeString.astro';
+import CappedPiece from '../../components/CappedPiece.astro';
+
+<Takeaway label="The claim">In a bowl, the place where the search stops is the best spot on the whole map: if a better spot existed, the first small step toward it would go down. And the plain bill is a bowl, because one town's cone passes every string (a straight line is never longer than a bent path), and cones added up still pass. A cap breaks that one step.</Takeaway>
+
+This post follows the film above, part 4 of the warehouse problem. Every number here is one the film says.
+
+## The recap, and the guarantee
+
+Over the map, the height is the daily miles. A bowl never rises above a string, and the capped bill did ([part 3](/posts/can-a-search-stop-sure-and-be-wrong/)). But if a bill passes every string, why should that make the search right?
+
+Here is the search, stopped in a bowl. Suppose a better spot hides somewhere, lower than the stop. Stretch the string from the stop to that spot. The far end is lower, so the string slopes down the whole way.
+
+In a bowl, the surface lies at or under the string. So right next to the stop, in that direction, the surface is already lower than the stop. However small the step, it goes down. But the search stopped because no small step went down, in any direction. Both can't be true.
+
+So the better spot can't exist. In a bowl, the place where the search stops is the best spot on the whole map.
+
+<ProofSteps />
+
+That's the guarantee we wanted, from one spot alone.
+
+<Takeaway label="Test one">If the bill is a bowl, trust the search.</Takeaway>
+
+The same argument in symbols. Let $s$ be the stop and $b$ a spot with $f(b) < f(s)$. For a small share $\theta$ of the way from $s$ to $b$, the bowl's string inequality gives
+
+$$
+f\big(s + \theta\,(b - s)\big) \le (1 - \theta)\, f(s) + \theta\, f(b) = f(s) - \theta\,\big(f(s) - f(b)\big) < f(s) \tag{1}
+$$
+
+for every $\theta$ with $0 < \theta \le 1$, however small. So a step of any size toward $b$ goes down, and the search could not have stopped at $s$.
+
+## One town's cone, one string
+
+But on the plain bill, we only tried a few strings. Trying every pair of spots would be looking everywhere again. So we need a reason the plain bill passes for every pair, without trying them.
+
+The bill is five towns' distances added up. So start with one town alone. Its part of the bill is just the distance to it. Lift that over the map, and you get a cone, standing on its tip at the town.
+
+Pick two spots: one thirty miles east of the town, and one forty miles north of it. The string between them starts at thirty miles and ends at forty. Halfway, it's at the average of the two: thirty-five.
+
+## Two legs and a straight line
+
+The cone's height at the halfway spot is its straight distance from the town. To compare it with the string, walk there from the town in two legs that match the string. First, half of the trip to the east spot: fifteen miles east. Then half of the trip to the north spot: twenty miles north. Their length, fifteen plus twenty, is thirty-five: the string's height.
+
+A straight line is never longer than a path with a bend. Here the straight line closes a right triangle with sides fifteen and twenty. Its long side, squared, equals the two sides squared and added:
+
+$$
+15^2 + 20^2 = 625 = 25^2 \tag{2}
+$$
+
+So the straight line is twenty-five miles. So the cone, at 25, is under the string, at 35.
+
+<ConeString />
+
+## Every share of the way, and five cones
+
+The same works at any share of the way. Say we're a third of the way from the first spot to the second. Take the trip to the first spot. Swap a third of it for a third of the trip to the second. That bent path ends exactly a third of the way along. There the string is two thirds of the first height plus a third of the second. So is the bent path. Press "A third of the way" above.
+
+The bent path always matches the string, and the straight line is never longer. So one town's cone passes the string test, for every pair of spots.
+
+In symbols, with the town at $t$, the two spots $a$ and $b$, and a share $\theta$: the spot $\theta$ of the way along is $t + (1 - \theta)(a - t) + \theta\,(b - t)$, so
+
+$$
+\lVert (1 - \theta)(a - t) + \theta\,(b - t) \rVert \le (1 - \theta)\,\lVert a - t \rVert + \theta\,\lVert b - t \rVert \tag{3}
+$$
+
+The left side is the straight line, the cone's height; the right side is the two legs, the bent path, which is exactly the string.
+
+The plain bill is just five cones added up. At any point on the way, each cone is at or under its own string. Add the five, and the bill is at or under the five strings added up. And five straight strings, added up, make one straight string. Its ends are the bill's own heights at the two spots. So the bill passes, for every pair. With $p_\theta$ the spot a share $\theta$ of the way from $a$ to $b$:
+
+$$
+\sum_{i=1}^{5} \lVert p_\theta - t_i \rVert \le \sum_{i=1}^{5} \Big[(1 - \theta)\,\lVert a - t_i \rVert + \theta\,\lVert b - t_i \rVert\Big] = (1 - \theta)\, f(a) + \theta\, f(b) \tag{4}
+$$
+
+<Plate src="/art/warehouse/fieldmap.jpg" alt="Farmland seen from straight above at dusk" caption="The map the bill is lifted over." />
+
+## Where a cap breaks it
+
+The capped bill, where no trip costs more than forty miles, is built from the same five towns. Which step of this argument does it break?
+
+Each town's piece rises like a cone, up to forty miles. Then it goes flat. Take a spot at the town and a spot eighty miles away. That trip is capped at forty, so the string runs from zero up to forty. Halfway, it's at twenty. But halfway is forty miles from the town, and there the piece is already at forty. The flat top rises above the string.
+
+<CappedPiece />
+
+That's the step a cap breaks: one capped piece already fails. And the string between the capped bill's two valleys showed that the whole bill fails too.
+
+## Payoff, and the next question
+
+<Takeaway>So the plain bill is a bowl, and the first small step toward any better spot would go down. Where its search stops, 207 miles a day, is the best spot on the whole open map.</Takeaway>
+
+But the county says where we may build. Can that fool the search? That is [part 5](/posts/the-lake/).

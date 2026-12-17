@@ -103,3 +103,23 @@ a:hover { color: var(--ink); }
 .ix-verdict.yes { border-left-color: #2f8a4f; }
 .ix-verdict.no { border-left-color: #c2410c; }
 :root { --warm: #c2410c; }
+
+/* The warehouse series' maps (src/lib/warehouse.ts baseMap): light ground, faint grid, the five towns. */
+.ix svg .m-land { fill: #eef2e6; }
+.ix svg .m-grid { stroke: #dfe5d6; stroke-width: 1; }
+.ix svg .m-county { fill: none; stroke: #8a8f7a; stroke-width: 1.5; }
+.ix svg .m-lake { fill: #cfe3f2; stroke: #6f9cc0; stroke-width: 1.4; }
+.ix svg .m-lake-t { font: italic 15px var(--serif); fill: #4f7ea3; }
+.ix svg .m-town { fill: #fff; stroke: var(--ink); stroke-width: 2; }
+.ix svg .m-town.lit { fill: #f2c14e; }
+.ix svg .m-pin circle { fill: var(--accent); stroke: #fff; stroke-width: 2; }
+.ix svg .m-pin text, .ix svg .m-lbl { font: 600 13px var(--sans); fill: var(--ink); paint-order: stroke; stroke: #fff; stroke-width: 4px; stroke-linejoin: round; }
+.ix svg .m-pin.gold circle { fill: #d49b12; }
+.ix svg .m-pin.red circle { fill: var(--warm); }
+.ix svg .m-pin.grey circle { fill: #8a94a3; }
+.ix svg .m-pin.two circle { fill: #7b4fd6; }
+.ix svg .m-leg { stroke: #9aa6b8; stroke-width: 1.4; stroke-dasharray: 4 4; }
+.ix svg .m-trail { fill: none; stroke: var(--accent); stroke-width: 2.2; opacity: .8; }
+.ix svg .m-trail.red { stroke: var(--warm); }
+.ix svg .m-road-ok { stroke: #2f8a4f; stroke-width: 3; }
+.ix svg .m-road-bad { stroke: var(--warm); stroke-width: 3; }

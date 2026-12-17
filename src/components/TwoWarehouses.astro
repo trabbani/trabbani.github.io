@@ -1,0 +1,85 @@
+---
+// Piece 6, two warehouses (each town served by the nearer one): the engineer's two starts, and the swap: the same two
+// places with the names traded, and the string between those two choices.
+---
+<figure class="ix twowh w-wide">
+  <div class="ix-head">
+    <span class="kicker"><span class="int-n">Interactive</span> · two warehouses</span>
+    <div class="ix-row">
+      <button class="ix-btn go run" data-s="mine">From my one-warehouse spot</button>
+      <button class="ix-btn go run" data-s="middle">Warehouse one in the middle</button>
+      <button class="ix-btn swap">The swap</button>
+    </div>
+  </div>
+  <div class="ix-scroll"><svg class="map" role="img" aria-label="Two warehouses on the open map and the towns each one serves"></svg></div>
+  <div class="swapbox" hidden>
+    <svg class="chart" viewBox="0 0 680 190" role="img" aria-label="The bill between the two choices, and the string between them"></svg>
+    <input class="slider" type="range" min="0" max="100" step="1" value="0" aria-label="Share of the way between the two choices" />
+  </div>
+  <div class="ix-verdict"></div>
+</figure>
+<script>
+  import { baseMap, pinEl, svgEl, mx, my, two, serves, walk2, BEST, CORNER, MIDDLE, SWAP, MAP, type W2 } from '../lib/warehouse';
+  document.querySelectorAll<HTMLElement>('figure.twowh').forEach((fig) => {
+    const svg = fig.querySelector<SVGSVGElement>('svg.map')!, chart = fig.querySelector<SVGSVGElement>('svg.chart')!;
+    const box = fig.querySelector<HTMLElement>('.swapbox')!, slider = fig.querySelector<HTMLInputElement>('.slider')!, verdict = fig.querySelector<HTMLElement>('.ix-verdict')!;
+    let timer = 0;
+    const drawW = (w: W2, label?: string) => {
+      const L = baseMap(svg, { county: true }), who = serves(w);
+      MAP.forEach((t, i) => { const a = who[i] ? [w[2], w[3]] : [w[0], w[1]];
+        L.legs.appendChild(svgEl('line', { x1: mx(t[0]), y1: my(t[1]), x2: mx(a[0]), y2: my(a[1]), class: who[i] ? 'leg2' : 'leg1' })); });
+      const same = Math.hypot(w[0] - w[2], w[1] - w[3]) < 1;
+      L.over.appendChild(pinEl([w[2], w[3]], 'm-pin two', same ? '' : '2', 5, -14));
+      L.over.appendChild(pinEl([w[0], w[1]], 'm-pin gold', same ? '1 and 2' : '1'));
+      L.over.appendChild(svgEl('text', { x: mx(108), y: my(4), 'text-anchor': 'end', class: 'tot' }, label ?? `${Math.round(two(w))} miles a day`));
+    };
+    const run = (s: string) => {
+      clearInterval(timer); box.hidden = true;
+      const start: W2 = s === 'mine' ? [BEST[0], BEST[1], CORNER[0], CORNER[1]] : [MIDDLE[0], MIDDLE[1], CORNER[0], CORNER[1]];
+      const path = walk2(start); let i = 0;
+      const fin = () => { const w = path[path.length - 1]; drawW(w);
+        if (s === 'mine') { verdict.className = 'ix-verdict no'; verdict.innerHTML = '<b>It stopped right away: 207.</b> The new warehouse stayed in the corner and served no town. A warehouse that serves no town feels no pull at all, and warehouse one already sits where its five pulls cancel. So no small step helps.'; }
+        else { verdict.className = 'ix-verdict yes'; verdict.innerHTML = '<b>It stopped at 51:</b> one warehouse at a western town, one between the two eastern towns. Two hundred seven is what one warehouse gave on its own, and fifty-one is far lower.'; } };
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches || path.length < 3) return fin();
+      verdict.className = 'ix-verdict'; verdict.textContent = 'Searching…';
+      timer = window.setInterval(() => { i = Math.min(path.length - 1, i + 1); drawW(path[i], ' '); if (i >= path.length - 1) { clearInterval(timer); fin(); } }, 70);
+    };
+    const A: W2 = SWAP, B: W2 = [SWAP[2], SWAP[3], SWAP[0], SWAP[1]];
+    const at = (t: number): W2 => A.map((v, k) => (1 - t) * v + t * B[k]) as W2;
+    const drawSwap = () => {
+      const t = Number(slider.value) / 100, w = at(t);
+      drawW(w, t > 0 && t < 1 ? ' ' : undefined);
+      const L = 60, R = 650, T = 20, Bt = 150, x = (s: number) => L + s * (R - L), y = (v: number) => Bt - ((v - 0) / 250) * (Bt - T);
+      chart.replaceChildren();
+      [0, 50, 100, 150, 200, 250].forEach((v) => { chart.appendChild(svgEl('line', { x1: L, x2: R, y1: y(v), y2: y(v), stroke: 'var(--line)' })); chart.appendChild(svgEl('text', { x: L - 8, y: y(v) + 4, 'text-anchor': 'end', class: 'num' }, String(v))); });
+      const pts = Array.from({ length: 101 }, (_, i) => i / 100);
+      chart.appendChild(svgEl('path', { d: pts.map((s, i) => `${i ? 'L' : 'M'} ${x(s)} ${y(two(at(s)))}`).join(' '), class: 'surf' }));
+      chart.appendChild(svgEl('line', { x1: x(0), x2: x(1), y1: y(two(A)), y2: y(two(B)), class: 'str' }));
+      chart.appendChild(svgEl('text', { x: x(0), y: Bt + 22, class: 'axis' }, 'warehouse one west'));
+      chart.appendChild(svgEl('text', { x: x(1), y: Bt + 22, 'text-anchor': 'end', class: 'axis' }, 'names swapped'));
+      chart.appendChild(svgEl('circle', { cx: x(t), cy: y(two(w)), r: 6, class: 'me' }));
+      const show = t === 0 || t === 1 || Math.abs(t - 0.5) < 0.001;
+      if (show) chart.appendChild(svgEl('text', { x: x(t) + (t === 1 ? -10 : 10), y: y(two(w)) - 8, 'text-anchor': t === 1 ? 'end' : 'start', class: 'lab' }, String(Math.round(two(w)))));
+      verdict.className = Math.abs(t - 0.5) < 0.001 ? 'ix-verdict no' : 'ix-verdict';
+      verdict.innerHTML = Math.abs(t - 0.5) < 0.001
+        ? '<b>Halfway: 230 miles a day.</b> That\'s far above the string at 51. Both warehouses stand on the same spot, far from every town. Serving each town from the nearer of two warehouses breaks the bowl.'
+        : t === 0 || t === 1 ? 'Same places, same 51. Stretch a string between the two choices: both ends are at 51. In a bowl, halfway the bill could be at most 51. Slide to halfway.'
+        : 'Each warehouse moves toward the other\'s place.';
+    };
+    fig.querySelectorAll<HTMLButtonElement>('.run').forEach((b) => b.addEventListener('click', () => run(b.dataset.s!)));
+    fig.querySelector('.swap')!.addEventListener('click', () => { clearInterval(timer); box.hidden = false; slider.value = '0'; drawSwap(); });
+    slider.addEventListener('input', drawSwap);
+    drawW([BEST[0], BEST[1], CORNER[0], CORNER[1]], ' ');
+    verdict.textContent = 'Two warehouses should beat 207. Will the search find that?';
+  });
+</script>
+<style>
+  svg :global(.leg1) { stroke: #d49b12; stroke-width: 1.6; stroke-dasharray: 4 3; }
+  svg :global(.leg2) { stroke: #7b4fd6; stroke-width: 1.6; stroke-dasharray: 4 3; }
+  svg :global(.tot) { font: 600 16px var(--sans); fill: var(--ink); }
+  .chart { width: 100%; height: auto; display: block; margin-top: .6rem; }
+  .chart :global(.surf) { fill: none; stroke: #2a7aa8; stroke-width: 3; }
+  .chart :global(.str) { stroke: #d49b12; stroke-width: 2.4; }
+  .chart :global(.me) { fill: var(--accent); stroke: #fff; stroke-width: 2; }
+  .chart :global(.lab) { font: 600 13px var(--sans); fill: var(--ink); }
+</style>

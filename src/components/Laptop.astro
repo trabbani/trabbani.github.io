@@ -1,0 +1,88 @@
+---
+// The engineer and his AI agent, on the painted laptop from the films. The words are the film's, word for word:
+// press "Send" and the agent answers, and its answer is drawn on the screen.
+// kind: 'road' | 'map' | 'lake' | 'two' (what the screen draws); none draws nothing.
+const { you, agent = [], kind } = Astro.props;
+---
+<figure class="ix laptop w-wide" data-kind={kind ?? ''}>
+  <div class="ix-head">
+    <span class="kicker"><span class="int-n">Interactive</span> · the engineer asks his agent</span>
+    <div class="ix-row"><button class="ix-btn go send">Send</button><button class="ix-btn again" hidden>Again</button></div>
+  </div>
+  <div class="stage">
+    <img src="/art/warehouse/laptop.jpg" srcset="/art/warehouse/laptop-800.jpg 800w, /art/warehouse/laptop.jpg 1672w" sizes="(max-width: 900px) 100vw, 1100px" alt="The engineer's laptop at night, from the films" loading="lazy" />
+    <div class="screen">
+      <div class="you"><span class="who">YOU</span><span class="ask">{you}</span></div>
+      {kind && <svg class="pic" aria-hidden="true"></svg>}
+      <div class="log">{agent.map((a: string) => <p class="say" hidden><span class="who agent-w">AGENT</span>{a}</p>)}<p class="wait"><span class="who agent-w">AGENT</span>…</p></div>
+    </div>
+  </div>
+</figure>
+<script>
+  import { baseMap, pinEl, pathEl, ROAD, BEST, walk, walkLand, plain, LAKE_EAST_START, LAKE_WEST_START, walk2, CORNER, MIDDLE, MAP, mx, my, svgEl } from '../lib/warehouse';
+  document.querySelectorAll<HTMLElement>('figure.laptop').forEach((fig) => {
+    const kind = fig.dataset.kind, pic = fig.querySelector<SVGSVGElement>('.pic');
+    const says = [...fig.querySelectorAll<HTMLElement>('.say')], wait = fig.querySelector<HTMLElement>('.wait')!;
+    const send = fig.querySelector<HTMLButtonElement>('.send')!, again = fig.querySelector<HTMLButtonElement>('.again')!;
+    const draw = (answered: boolean) => {
+      if (!pic) return;
+      if (kind === 'road') {
+        pic.setAttribute('viewBox', '0 0 680 120'); pic.replaceChildren();
+        const x = (m: number) => 30 + m * 6.2;
+        pic.appendChild(svgEl('line', { x1: 30, x2: 650, y1: 70, y2: 70, class: 'hw' }));
+        ROAD.forEach((t) => { pic.appendChild(svgEl('circle', { cx: x(t), cy: 70, r: 7, class: 'tn' })); pic.appendChild(svgEl('text', { x: x(t), y: 104, 'text-anchor': 'middle', class: 'tt' }, String(t))); });
+        if (answered) { pic.appendChild(svgEl('circle', { cx: x(20), cy: 70, r: 9, class: 'gold' })); pic.appendChild(svgEl('text', { x: x(20), y: 44, 'text-anchor': 'middle', class: 'gt' }, '120')); }
+        return;
+      }
+      const L = baseMap(pic, { lake: kind === 'lake', county: kind === 'lake' || kind === 'two' });
+      if (!answered) return;
+      if (kind === 'map') L.over.appendChild(pinEl(BEST, 'm-pin gold', '207'));
+      if (kind === 'lake') {
+        const w = walkLand(LAKE_WEST_START), e = walkLand(LAKE_EAST_START);
+        L.under.appendChild(pathEl(w, 'm-trail')); L.under.appendChild(pathEl(e, 'm-trail'));
+        L.over.appendChild(pinEl(w[w.length - 1], 'm-pin gold', '208', 22)); L.over.appendChild(pinEl(e[e.length - 1], 'm-pin gold', '216'));
+      }
+      if (kind === 'two') {
+        const p = walk2([MIDDLE[0], MIDDLE[1], CORNER[0], CORNER[1]]), w = p[p.length - 1];
+        MAP.forEach((t) => { const a: [number, number] = [w[0], w[1]], b: [number, number] = [w[2], w[3]]; const n = Math.hypot(t[0] - a[0], t[1] - a[1]) <= Math.hypot(t[0] - b[0], t[1] - b[1]) ? a : b;
+          L.legs.appendChild(svgEl('line', { x1: mx(t[0]), y1: my(t[1]), x2: mx(n[0]), y2: my(n[1]), class: 'm-leg' })); });
+        L.over.appendChild(pinEl([w[0], w[1]], 'm-pin gold', '1')); L.over.appendChild(pinEl([w[2], w[3]], 'm-pin two', '2', 8, -18));
+        L.over.appendChild(svgEl('text', { x: mx(50), y: my(8), 'text-anchor': 'middle', class: 'm-lbl' }, '51 miles a day'));
+      }
+    };
+    const reset = () => { says.forEach((s) => (s.hidden = true)); wait.hidden = false; send.hidden = false; again.hidden = true; draw(false); };
+    send.addEventListener('click', () => {
+      send.hidden = true; wait.hidden = true; let i = 0;
+      const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const next = () => { says[i].hidden = false; i++; if (i === says.length) { draw(true); again.hidden = false; } else if (!reduce) setTimeout(next, 900); else next(); };
+      if (says.length) next(); else { draw(true); again.hidden = false; }
+    });
+    again.addEventListener('click', reset); reset();
+  });
+</script>
+<style>
+  .stage { position: relative; container-type: inline-size; border-radius: 6px; overflow: hidden; background: var(--night); }
+  .stage img { display: block; width: 100%; aspect-ratio: 1672 / 941; object-fit: cover; }
+  .screen { position: absolute; left: 9.4%; top: 7.6%; width: 81.3%; height: 81%; display: flex; flex-direction: column; justify-content: center;
+    gap: 1.2cqw; padding: 2cqw 3cqw; color: #dfe6f3; font: 400 1.45cqw/1.45 var(--mono); }
+  .who { display: inline-block; font-weight: 600; font-size: .85em; letter-spacing: .1em; padding: .15em .55em; border-radius: 3px; margin-right: .8em; background: #26334f; color: #b9c8e6; }
+  .agent-w { background: #1f4fd6; color: #fff; }
+  .ask { color: #f2f5fa; }
+  .screen .say, .screen .wait { margin: 0 0 .4em; color: #fff; }
+  .screen .wait { color: #7f8fae; }
+  .pic { width: 100%; height: auto; max-height: 46%; border-radius: 4px; }
+  .pic :global(.hw) { stroke: #8ea0bf; stroke-width: 2; }
+  .pic :global(.tn) { fill: #0f1a33; stroke: #c9d4ea; stroke-width: 2; }
+  .pic :global(.tt) { font: 500 15px var(--mono); fill: #a9b7d3; }
+  .pic :global(.gold) { fill: #f2c14e; stroke: #fff; stroke-width: 2; }
+  .pic :global(.gt) { font: 600 20px var(--sans); fill: #f2c14e; }
+  .pic :global(.m-town) { r: 11; stroke-width: 3; }
+  .pic :global(.m-pin circle) { r: 11; }
+  .pic :global(.m-pin text), .pic :global(.m-lbl) { font-size: 26px; }
+  .pic :global(.m-lake-t) { font-size: 24px; }
+  @container (max-width: 640px) {
+    .screen { position: static; width: auto; height: auto; padding: 1rem; gap: .8rem; font-size: .82rem; background: #0b1226; }
+    .stage img { display: none; }
+    .pic { max-height: none; }
+  }
+</style>

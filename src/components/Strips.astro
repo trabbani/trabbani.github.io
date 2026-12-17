@@ -1,0 +1,50 @@
+---
+// Piece 5, four strips: cut the land into pieces that each pass the road test (west, north, east and south of the lake),
+// search each, and keep the smallest.
+---
+<figure class="ix strips w-wide">
+  <div class="ix-head">
+    <span class="kicker"><span class="int-n">Interactive</span> · four strips</span>
+    <div class="ix-row">
+      <button class="ix-btn sp" data-i="0">West</button><button class="ix-btn sp" data-i="1">North</button>
+      <button class="ix-btn sp" data-i="2">East</button><button class="ix-btn sp" data-i="3">South</button>
+      <button class="ix-btn go all">Search all four</button>
+    </div>
+  </div>
+  <div class="ix-scroll"><svg class="map" role="img" aria-label="The county cut into four strips around the lake"></svg></div>
+  <div class="cards">{['west', 'north', 'east', 'south'].map((n) => <div class="card" data-n={n}><div class="v">·</div><div class="l">{n}</div></div>)}</div>
+  <div class="ix-verdict"></div>
+</figure>
+<script>
+  import { baseMap, pinEl, pathEl, svgEl, mx, my, plain, walkBox, STRIPS, type P } from '../lib/warehouse';
+  document.querySelectorAll<HTMLElement>('figure.strips').forEach((fig) => {
+    const svg = fig.querySelector<SVGSVGElement>('svg.map')!, verdict = fig.querySelector<HTMLElement>('.ix-verdict')!;
+    const L = baseMap(svg, { lake: true, county: true });
+    const tints = ['#7b4fd6', '#1f4fd6', '#2f8a4f', '#d49b12'];
+    const res: (number | undefined)[] = [];
+    const paths = STRIPS.map((s) => walkBox(s.box));
+    const rects = STRIPS.map((s, i) => { const [a, b, c, d] = s.box; const r = svgEl('rect', { x: mx(a), y: my(d), width: mx(b) - mx(a), height: my(c) - my(d), fill: tints[i], 'fill-opacity': .08, stroke: tints[i], 'stroke-width': 1.4 }); L.under.appendChild(r); return r; });
+    const show = (i: number) => {
+      rects.forEach((r, k) => r.setAttribute('fill-opacity', k === i ? '.22' : '.06'));
+      const p = paths[i], e = p[p.length - 1]; res[i] = plain(e);
+      const pin = i === 0 ? pinEl(e, 'm-pin', String(Math.round(res[i]!)), -10, -12) : pinEl(e, 'm-pin', String(Math.round(res[i]!)), -14); L.over.appendChild(pin);
+      const c = fig.querySelectorAll<HTMLElement>('.card')[i]; c.querySelector('.v')!.textContent = String(Math.round(res[i]!)); c.classList.add('on');
+      if (res.filter((v) => v !== undefined).length === 4) {
+        const m = Math.min(...(res as number[])), j = res.indexOf(m);
+        fig.querySelectorAll<HTMLElement>('.card')[j].classList.add('best');
+        verdict.className = 'ix-verdict yes'; verdict.innerHTML = `Every spot on our land is in at least one strip. So the smallest of the four is the best on all our land: <b>the west shore, ${Math.round(m)} miles a day</b>, guaranteed, because we searched every strip.`;
+      } else { verdict.className = 'ix-verdict'; verdict.textContent = 'On each strip the bill is still a bowl, and the strip passes the road test. So a search on each strip can be trusted.'; }
+    };
+    fig.querySelectorAll<HTMLButtonElement>('.sp').forEach((b) => b.addEventListener('click', () => { if (res[Number(b.dataset.i)] === undefined) show(Number(b.dataset.i)); else rects.forEach((r, k) => r.setAttribute('fill-opacity', k === Number(b.dataset.i) ? '.22' : '.06')); }));
+    fig.querySelector('.all')!.addEventListener('click', () => { [0, 1, 2, 3].forEach((i, k) => setTimeout(() => { if (res[i] === undefined) show(i); }, k * 500)); });
+    verdict.textContent = 'Cut the land into pieces that each pass: west of the lake, north of it, east of it, and south of it.';
+  });
+</script>
+<style>
+  .cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: .5rem; margin-top: .7rem; }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: .45rem .7rem; text-align: center; }
+  .v { font: 400 1.6rem/1.1 var(--serif); color: var(--muted); }
+  .card.on .v { color: var(--ink); }
+  .card.best { border-color: #d49b12; } .card.best .v { color: #b07a12; }
+  .l { font: 600 .7rem var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+</style>

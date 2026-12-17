@@ -1,0 +1,82 @@
+---
+// Piece 3, two bills, two starts each: the plain bill (every mile counts) and the capped bill (no trip costs more than
+// 40 miles). The film's search runs from the east and from the west on each.
+---
+<figure class="ix twobills w-wide">
+  <div class="ix-head">
+    <span class="kicker"><span class="int-n">Interactive</span> · two bills, two searches each</span>
+    <div class="ix-row">
+      <button class="ix-btn go run" data-w="east">Search from the east</button>
+      <button class="ix-btn go run" data-w="west">Search from the west</button>
+      <button class="ix-btn clear">Clear</button>
+      <label class="ix-toggle"><input type="checkbox" class="shade" /> shade by total</label>
+    </div>
+  </div>
+  <div class="pair">
+    <div><div class="cap">plain bill</div><svg class="map plain" role="img" aria-label="The plain bill's map"></svg></div>
+    <div><div class="cap">capped bill</div><svg class="map capped" role="img" aria-label="The capped bill's map"></svg></div>
+  </div>
+  <div class="ix-verdict"></div>
+</figure>
+<script>
+  import { baseMap, pinEl, pathEl, svgEl, mx, my, plain, capped, walk, EAST_START, WEST_START, type P } from '../lib/warehouse';
+  document.querySelectorAll<HTMLElement>('figure.twobills').forEach((fig) => {
+    const bills = { plain, capped } as const;
+    const svgs = { plain: fig.querySelector<SVGSVGElement>('svg.plain')!, capped: fig.querySelector<SVGSVGElement>('svg.capped')! };
+    const shade = fig.querySelector<HTMLInputElement>('.shade')!, verdict = fig.querySelector<HTMLElement>('.ix-verdict')!;
+    const done: Record<string, number> = {};
+    let layers: Record<string, ReturnType<typeof baseMap>> = {} as any;
+    const paint = (k: 'plain' | 'capped') => {
+      const L = layers[k]; L.under.replaceChildren(); if (!shade.checked) return;
+      const f = bills[k], lo = k === 'plain' ? 200 : 105, hi = k === 'plain' ? 560 : 200;
+      for (let i = 0; i < 60; i++) for (let j = 0; j < 30; j++) {
+        const v = Math.min(1, Math.max(0, (f([-10 + i * 2 + 1, j * 2 + 1]) - lo) / (hi - lo))), q = Math.pow(v, 0.7);
+        L.under.appendChild(svgEl('rect', { x: mx(-10 + i * 2), y: my(j * 2 + 2), width: 11.6, height: 11.6, 'shape-rendering': 'crispEdges', fill: `rgb(${Math.round(30 + 200 * q)},${Math.round(60 + 175 * q)},${Math.round(110 + 120 * q)})`, opacity: .55 }));
+      }
+    };
+    const reset = () => {
+      (['plain', 'capped'] as const).forEach((k) => {
+        layers[k] = baseMap(svgs[k]); paint(k);
+        layers[k].over.appendChild(pinEl(EAST_START, 'm-pin grey')); layers[k].over.appendChild(pinEl(WEST_START, 'm-pin grey'));
+      });
+      for (const k in done) delete done[k]; say();
+    };
+    const say = () => {
+      const ce = done['capped-east'], cw = done['capped-west'], pe = done['plain-east'], pw = done['plain-west'];
+      if (ce !== undefined && cw !== undefined) { verdict.className = 'ix-verdict no'; verdict.innerHTML = `<b>${Math.round(cw)} is lower than ${Math.round(ce)}.</b> So the eastern search on the capped bill stopped, sure of itself, and wrong.${pe !== undefined && pw !== undefined ? ` On the plain bill both stopped at the same spot: ${Math.round(pe)}.` : ''}`; }
+      else if (pe !== undefined && pw !== undefined) { verdict.className = 'ix-verdict yes'; verdict.innerHTML = `On the plain bill, both searches stopped at the same spot: <b>${Math.round(pe)}</b>.`; }
+      else { verdict.className = 'ix-verdict'; verdict.textContent = 'On each bill, will a search from the east and one from the west stop at the same spot?'; }
+    };
+    const run = (w: 'east' | 'west') => {
+      (['plain', 'capped'] as const).forEach((k) => {
+        const path = walk(bills[k], w === 'east' ? EAST_START : WEST_START), end = path[path.length - 1], v = bills[k](end);
+        const L = layers[k], tr = pathEl([path[0]], 'm-trail'); L.legs.appendChild(tr);
+        const pin = pinEl(path[0], 'm-pin'); L.over.appendChild(pin);
+        let i = 0; const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const fin = () => {
+          tr.setAttribute('d', path.map((q, j) => `${j ? 'L' : 'M'} ${mx(q[0])} ${my(q[1])}`).join(' '));
+          pin.setAttribute('transform', `translate(${mx(end[0])} ${my(end[1])})`);
+          const wrong = k === 'capped' && w === 'east';
+          pin.setAttribute('class', wrong ? 'm-pin red' : 'm-pin'); if (wrong) tr.setAttribute('class', 'm-trail red');
+          pin.appendChild(svgEl('text', { y: w === 'west' && k === 'plain' ? 24 : -14, 'text-anchor': 'middle' }, String(Math.round(v))));
+          done[`${k}-${w}`] = v; say();
+        };
+        if (reduce) return fin();
+        const t = window.setInterval(() => { i = Math.min(path.length - 1, i + 2); const q = path[i];
+          tr.setAttribute('d', path.slice(0, i + 1).map((r, j) => `${j ? 'L' : 'M'} ${mx(r[0])} ${my(r[1])}`).join(' '));
+          pin.setAttribute('transform', `translate(${mx(q[0])} ${my(q[1])})`); if (i >= path.length - 1) { clearInterval(t); fin(); } }, 40);
+      });
+    };
+    fig.querySelectorAll<HTMLButtonElement>('.run').forEach((b) => b.addEventListener('click', () => run(b.dataset.w as 'east' | 'west')));
+    fig.querySelector('.clear')!.addEventListener('click', reset);
+    shade.addEventListener('change', () => (['plain', 'capped'] as const).forEach(paint));
+    reset();
+  });
+</script>
+<style>
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem; }
+  .cap { font: 600 .72rem var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--ink-2); margin-bottom: .3rem; }
+  .pair svg { width: 100%; height: auto; display: block; }
+  .pair svg :global(.m-pin text) { font-size: 19px; }
+  @media (max-width: 700px) { .pair { grid-template-columns: 1fr; } }
+</style>

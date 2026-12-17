@@ -1,0 +1,83 @@
+---
+title: The lake
+date: 2026-12-17T21:04:00Z
+dek: "Part 5 of the warehouse problem: land we may not build on, the road test, and four strips."
+summary: The county says nothing can be built in the lake. The bill is still a bowl, but the search can stop on the wrong shore, because the step that goes down lands in the water. The land needs its own test, the road test, a convex set. Land that fails can be cut into strips that pass.
+status: wip
+topic: convex-optimization
+series: warehouse
+part: 5
+minutes: 3.9325
+youtube: B9H305GZUDk
+poster: /posters/the-lake.jpg
+---
+import Takeaway from '../../components/Takeaway.astro';
+import Definition from '../../components/Definition.astro';
+import Stats from '../../components/Stats.astro';
+import Laptop from '../../components/Laptop.astro';
+import LakeMap from '../../components/LakeMap.astro';
+import Strips from '../../components/Strips.astro';
+
+<Takeaway label="The claim">With a lake we may not build in, the bill is still a bowl, but a search can stop on the wrong shore: 216 on the north shore, when the west shore is 208. The step that goes down lands in the water. So the land needs its own test, the road test: a convex set. Land that fails can be cut into pieces that pass; search each, keep the smallest, and the answer is guaranteed.</Takeaway>
+
+This post follows the film above, part 5 of the warehouse problem. Every number here is one the film says.
+
+## The recap, and the lake
+
+On the open map, the bill is a bowl. So the search's stop, 207 miles a day, is the best ([part 4](/posts/why-the-bowl-can-be-trusted/)). But the county says where we may build. Can that fool the search?
+
+Here, a lake lies in the west of a rectangular county. Nothing can be built in it, but building right on the shore is fine. And the best spot, 207, is under the water.
+
+The bill is still a bowl. Can we still trust the search?
+
+## Two searches on the shore
+
+The engineer brings the county's rule to his agent.
+
+<Laptop kind="lake" you="The county says nothing can be built in the lake, but the shore is fine. Same five towns, same plain bill. Run your search from the east and from the west, and tell me where each one stops." agent={['From the west, it stopped on the west shore: two hundred eight miles a day. From the east, it stopped on the north shore: two hundred sixteen.']} />
+
+Two hundred eight is lower than two hundred sixteen. So the eastern search stopped, sure of itself, and wrong.
+
+## Why: the step lands in the lake
+
+Why wasn't that stop the best? Run the argument again, from the north-shore stop. The west-shore spot is lower, and the bill is a bowl. So, as on the open map, the first small step toward it goes down. But that first small step lands in the lake. The step that goes down is a step we aren't allowed to take.
+
+Here the fault is not in the bill but in the land. So the land needs a test too.
+
+<LakeMap />
+
+## The road test
+
+Pick any two spots where we may build. The straight road between them must stay on land we may build on. With the lake, it fails. The road from the north-shore stop to the west-shore spot runs through the water.
+
+<Definition term="Convex set">
+
+Mathematicians call land that passes this road test, for every pair of spots, a **convex set**.
+
+</Definition>
+
+In symbols: a set of spots $C$ passes when, for any two spots $a$ and $b$ in it and any share $\theta$ between 0 and 1, the spot $(1 - \theta)\,a + \theta\,b$ is in $C$ too.
+
+On land that passes, the argument goes through again. The road from the stop to any better spot stays on our land. So the first small step toward that spot is allowed, and it goes down. But at a stop, no allowed step goes down. So a stop can't have a better spot anywhere.
+
+<Takeaway label="Two tests">Test one: the bill is a bowl. Test two: the land we may build on passes the road test.</Takeaway>
+
+## Four strips
+
+But our land has a lake in it, and fails. What can we do?
+
+Cut the land into pieces that each pass. West of the lake, north of it, east of it, and south of it. Each strip is a rectangle. On a straight road, how far east you are stays between the two ends. So does how far north. So the road never leaves the rectangle, and each strip passes.
+
+On each strip the bill is still a bowl, and the strip passes the road test. So a search on each strip can be trusted. West, 208. North, 216. East, 223. South, 231.
+
+<Strips />
+
+<Stats items={[{ value: '208', unit: 'mi', label: 'West', best: true }, { value: '216', unit: 'mi', label: 'North' }, { value: '223', unit: 'mi', label: 'East' }, { value: '231', unit: 'mi', label: 'South' }]} />
+
+Every spot on our land is in at least one strip. So the smallest of the four is the best on all our land.
+
+## Payoff, and the next question
+
+<Takeaway>So a spot on the west shore is the best on our land: 208 miles a day. It's guaranteed, because we searched every strip.</Takeaway>
+
+With a second warehouse, would the search still find the best? That is [part 6](/posts/two-warehouses/).

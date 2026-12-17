@@ -1,0 +1,81 @@
+---
+// Piece 2, the pulls: drag the warehouse on the map. Each town pulls it toward itself with the same strength: five equal
+// arrows. Lined up end to end (the box), the arrow from the first tail to the last tip is their sum. Where the pulls
+// cancel, the five close into a loop.
+---
+<figure class="ix mpulls w-wide">
+  <div class="ix-head">
+    <span class="kicker"><span class="int-n">Interactive</span> · five pulls on a map</span>
+    <div class="ix-row">
+      <button class="ix-btn ps" data-k="avg">The average</button>
+      <button class="ix-btn ps" data-k="mid">The crossing of the middles</button>
+      <button class="ix-btn ps" data-k="best">The agent's spot</button>
+      <button class="ix-btn go step">Step along the sum</button>
+    </div>
+  </div>
+  <div class="ix-scroll"><svg class="map" role="img" aria-label="The five towns on a map, the warehouse, and the five pulls"></svg></div>
+  <div class="ix-out"><span>Drag the warehouse, or tap the map.</span> &nbsp; <span class="big tot"></span> miles a day &nbsp; <span class="why"></span></div>
+</figure>
+<script>
+  import { baseMap, pinEl, svgEl, mx, my, mapPoint, plain, pullsAt, sumOf, AVERAGE, CROSSING, BEST, MAP, type P } from '../lib/warehouse';
+  document.querySelectorAll<HTMLElement>('figure.mpulls').forEach((fig) => {
+    const svg = fig.querySelector<SVGSVGElement>('svg.map')!;
+    const L = baseMap(svg);
+    const cols = ['#c2410c', '#d49b12', '#2f8a4f', '#1f4fd6', '#7b4fd6'];
+    const A = 40; // pixels for one town's pull
+    const box = { x: 470, y: 196, w: 196, h: 140 };
+    let p: P = [...AVERAGE] as P;
+    const words = (v: P) => {
+      const [ex, ny] = v, ax = Math.abs(ex), ay = Math.abs(ny);
+      const ew = ex < 0 ? 'west' : 'east', ns = ny < 0 ? 'south' : 'north';
+      if (ax >= ay) return ay < 0.12 * ax ? ew : `${ew}, ${ay < 0.5 * ax ? 'and a little ' : 'and '}${ns}`;
+      return ax < 0.12 * ay ? ns : `${ns}, ${ax < 0.5 * ay ? 'and a little ' : 'and '}${ew}`;
+    };
+    const arrow = (g: Element, x1: number, y1: number, x2: number, y2: number, col: string, w = 2.6) => {
+      g.appendChild(svgEl('line', { x1, y1, x2, y2, stroke: col, 'stroke-width': w, 'stroke-linecap': 'round' }));
+      const a = Math.atan2(y2 - y1, x2 - x1), h = 4 + w * 1.6;
+      g.appendChild(svgEl('path', { d: `M ${x2} ${y2} L ${x2 - h * Math.cos(a - .45)} ${y2 - h * Math.sin(a - .45)} L ${x2 - h * Math.cos(a + .45)} ${y2 - h * Math.sin(a + .45)} Z`, fill: col }));
+    };
+    const draw = () => {
+      L.over.replaceChildren(); L.legs.replaceChildren();
+      const u = pullsAt(p), s = sumOf(u), n = Math.hypot(s[0], s[1]), px = mx(p[0]), py = my(p[1]);
+      MAP.forEach((t) => L.legs.appendChild(svgEl('line', { x1: px, y1: py, x2: mx(t[0]), y2: my(t[1]), class: 'm-leg' })));
+      u.forEach((v, i) => arrow(L.over, px, py, px + v[0] * A, py - v[1] * A, cols[i]));
+      if (n > 0.02) arrow(L.over, px, py, px + s[0] * A, py - s[1] * A, '#0f1216', 4);
+      L.over.appendChild(pinEl(p, n < 0.02 ? 'm-pin gold' : 'm-pin'));
+      // end to end, in the box
+      const g = svgEl('g', {}); L.over.appendChild(g);
+      g.appendChild(svgEl('rect', { x: box.x, y: box.y, width: box.w, height: box.h, rx: 6, class: 'bx' }));
+      g.appendChild(svgEl('text', { x: box.x + 8, y: box.y + 16, class: 'bxt' }, 'end to end'));
+      const pts: P[] = [[0, 0]]; u.forEach((v) => pts.push([pts[pts.length - 1][0] + v[0], pts[pts.length - 1][1] + v[1]]));
+      const xs = pts.map((q) => q[0]), ys = pts.map((q) => q[1]);
+      const sc = Math.min(32, (box.w - 40) / Math.max(1e-6, Math.max(...xs) - Math.min(...xs)), (box.h - 46) / Math.max(1e-6, Math.max(...ys) - Math.min(...ys)));
+      const cx = box.x + box.w / 2 - ((Math.max(...xs) + Math.min(...xs)) / 2) * sc, cy = box.y + 26 + (box.h - 26) / 2 + ((Math.max(...ys) + Math.min(...ys)) / 2) * sc;
+      const X = (q: P) => cx + q[0] * sc, Y = (q: P) => cy - q[1] * sc;
+      u.forEach((_, i) => arrow(g, X(pts[i]), Y(pts[i]), X(pts[i + 1]), Y(pts[i + 1]), cols[i], 2.2));
+      if (n > 0.02) arrow(g, X(pts[0]), Y(pts[0]), X(pts[5]), Y(pts[5]), '#0f1216', 3);
+      fig.querySelector('.tot')!.textContent = String(Math.round(plain(p)));
+      fig.querySelector('.why')!.textContent = n < 0.02 ? 'The five pulls cancel: end to end they close into a loop, and their sum is nothing. No small step helps.' : `The sum points ${words(s)}. A small step that way saves miles.`;
+      fig.querySelectorAll<HTMLButtonElement>('.ps').forEach((b) => b.classList.toggle('on', Math.hypot(...([0, 1].map((k) => ({ avg: AVERAGE, mid: CROSSING, best: BEST } as any)[b.dataset.k!][k] - p[k]) as [number, number])) < 0.01));
+    };
+    fig.querySelectorAll<HTMLButtonElement>('.ps').forEach((b) => b.addEventListener('click', () => { p = [...({ avg: AVERAGE, mid: CROSSING, best: BEST } as any)[b.dataset.k!]] as P; draw(); }));
+    fig.querySelector('.step')!.addEventListener('click', () => {
+      const s = sumOf(pullsAt(p)), n = Math.hypot(s[0], s[1]); if (n < 0.02) return;
+      let h = 2, q: P = p;
+      while (h > 0.005) { q = [p[0] + (s[0] / n) * h, p[1] + (s[1] / n) * h]; if (plain(q) < plain(p)) break; h /= 2; }
+      p = q; if (Math.hypot(p[0] - BEST[0], p[1] - BEST[1]) < 0.3) p = [...BEST] as P; draw();
+    });
+    let drag = false;
+    const move = (e: PointerEvent) => { p = mapPoint(svg, e); if (Math.hypot(p[0] - BEST[0], p[1] - BEST[1]) < 1.2) p = [...BEST] as P; draw(); };
+    svg.addEventListener('pointerdown', (e) => { drag = true; svg.setPointerCapture(e.pointerId); move(e); });
+    svg.addEventListener('pointermove', (e) => { if (drag) move(e); });
+    svg.addEventListener('pointerup', () => (drag = false));
+    draw();
+  });
+</script>
+<style>
+  svg.map { touch-action: none; cursor: crosshair; }
+  svg :global(.bx) { fill: #fff; stroke: var(--line); }
+  svg :global(.bxt) { font: 600 11px var(--sans); fill: var(--muted); letter-spacing: .08em; text-transform: uppercase; }
+  .why { font: italic 1rem var(--serif); color: var(--ink-2); }
+</style>

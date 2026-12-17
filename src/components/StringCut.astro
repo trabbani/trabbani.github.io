@@ -1,0 +1,82 @@
+---
+// Piece 3, the string test, seen from the side: pick two spots, stretch a string between the bill's heights above them,
+// and slide along it. The film's two pairs: the plain bill between the two tricks' spots (222 and 230), and the capped
+// bill between its two stops (110 and 141).
+const W = 680, H = 300;
+---
+<figure class="ix scut w-wide">
+  <div class="ix-head">
+    <span class="kicker"><span class="int-n">Interactive</span> · the string test</span>
+    <div class="ix-row">
+      <button class="ix-btn pr on" data-k="plain">Plain bill: the average and the crossing</button>
+      <button class="ix-btn pr" data-k="capped">Capped bill: its two stops</button>
+    </div>
+  </div>
+  <div class="row2">
+    <svg class="map" role="img" aria-label="The two spots on the map and the straight line between them"></svg>
+    <svg class="side" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="The bill along the line, and the string"></svg>
+  </div>
+  <input class="slider" type="range" min="0" max="100" step="1" value="50" aria-label="Share of the way from the first spot to the second" />
+  <div class="ix-out out"></div>
+  <div class="ix-verdict"></div>
+</figure>
+<script>
+  import { baseMap, pinEl, svgEl, lineEl, plain, capped, walk, AVERAGE, CROSSING, EAST_STOP_OF, type P } from '../lib/warehouse';
+  document.querySelectorAll<HTMLElement>('figure.scut').forEach((fig) => {
+    const W = 680, H = 300, L = 60, R = 650, T = 30, B = 250;
+    const map = fig.querySelector<SVGSVGElement>('svg.map')!, side = fig.querySelector<SVGSVGElement>('svg.side')!;
+    const slider = fig.querySelector<HTMLInputElement>('.slider')!, out = fig.querySelector('.out')!, verdict = fig.querySelector<HTMLElement>('.ix-verdict')!;
+    const stops = EAST_STOP_OF();
+    const cases = {
+      plain: { f: plain, a: AVERAGE, b: CROSSING, an: 'the average', bn: 'the crossing', lo: 200, hi: 240 },
+      capped: { f: capped, a: stops.west, b: stops.east, an: 'the western stop', bn: 'the eastern stop', lo: 100, hi: 210 },
+    } as const;
+    let k: keyof typeof cases = 'plain';
+    const draw = () => {
+      const c = cases[k], t = Number(slider.value) / 100, at = (s: number): P => [c.a[0] + s * (c.b[0] - c.a[0]), c.a[1] + s * (c.b[1] - c.a[1])];
+      const fa = c.f(c.a), fb = c.f(c.b), x = (s: number) => L + s * (R - L), y = (v: number) => B - ((v - c.lo) / (c.hi - c.lo)) * (B - T);
+      const Lm = baseMap(map);
+      Lm.legs.appendChild(lineEl(c.a, c.b, 'm-road-ok'));
+      Lm.over.appendChild(pinEl(c.a, 'm-pin', 'A')); Lm.over.appendChild(pinEl(c.b, 'm-pin', 'B')); Lm.over.appendChild(pinEl(at(t), 'm-pin gold'));
+      side.replaceChildren();
+      const step = (c.hi - c.lo) > 60 ? 20 : 10;
+      for (let v = Math.ceil(c.lo / step) * step; v <= c.hi; v += step) { side.appendChild(svgEl('line', { x1: L, x2: R, y1: y(v), y2: y(v), stroke: 'var(--line)' })); side.appendChild(svgEl('text', { x: L - 8, y: y(v) + 4, 'text-anchor': 'end', class: 'num' }, String(v))); }
+      side.appendChild(svgEl('text', { x: L, y: T - 12, class: 'axis' }, 'miles a day, along the line from A to B'));
+      const pts = Array.from({ length: 201 }, (_, i) => i / 200);
+      let poke = false;
+      pts.forEach((s) => { if (c.f(at(s)) > (1 - s) * fa + s * fb + 1e-9) poke = true; });
+      side.appendChild(svgEl('path', { d: pts.map((s, i) => `${i ? 'L' : 'M'} ${x(s).toFixed(1)} ${y(c.f(at(s))).toFixed(1)}`).join(' '), class: poke ? 'surf bad' : 'surf' }));
+      side.appendChild(svgEl('line', { x1: x(0), y1: y(fa), x2: x(1), y2: y(fb), class: 'string' }));
+      [[0, fa, 'A'], [1, fb, 'B']].forEach(([s, v, n]) => { side.appendChild(svgEl('circle', { cx: x(s as number), cy: y(v as number), r: 5, class: 'end' })); side.appendChild(svgEl('text', { x: x(s as number) + (s ? -10 : 10), y: y(v as number) - 12, 'text-anchor': s ? 'end' : 'start', class: 'lab' }, `${n}: ${Math.round(v as number)}`)); });
+      const sv = (1 - t) * fa + t * fb, gv = c.f(at(t));
+      side.appendChild(svgEl('line', { x1: x(t), x2: x(t), y1: y(Math.max(sv, gv)) - 4, y2: B, class: 'drop' }));
+      side.appendChild(svgEl('circle', { cx: x(t), cy: y(sv), r: 5, class: 'sdot' }));
+      side.appendChild(svgEl('circle', { cx: x(t), cy: y(gv), r: 5, class: gv > sv + 1e-9 ? 'gdot bad' : 'gdot' }));
+      side.appendChild(svgEl('text', { x: L, y: H - 18, class: 'axis' }, 'A'));
+      side.appendChild(svgEl('text', { x: R, y: H - 18, 'text-anchor': 'end', class: 'axis' }, 'B'));
+      out.innerHTML = `${Math.round(t * 100)}% of the way from ${c.an} to ${c.bn}: the string is at <b>${Math.round(sv)}</b>, the bill at <b>${Math.round(gv)}</b>${gv > sv + 1e-9 ? ', <span class="up">above the string</span>' : ', at or under the string'}.`;
+      verdict.className = poke ? 'ix-verdict no' : 'ix-verdict yes';
+      verdict.innerHTML = k === 'plain'
+        ? '<b>Passes.</b> Halfway, the string is at the average of the two heights, 226; the bill there is 216, under the string. And the surface stays at or under the string the whole way across.'
+        : '<b>Fails.</b> Halfway along, the surface is at 197. That\'s above both ends of the string. The high stretch between the valleys pokes through.';
+      fig.querySelectorAll<HTMLButtonElement>('.pr').forEach((b) => b.classList.toggle('on', b.dataset.k === k));
+    };
+    fig.querySelectorAll<HTMLButtonElement>('.pr').forEach((b) => b.addEventListener('click', () => { k = b.dataset.k as any; slider.value = '50'; draw(); }));
+    slider.addEventListener('input', draw); draw();
+  });
+</script>
+<style>
+  .row2 { display: grid; grid-template-columns: 1fr 1.4fr; gap: .8rem; align-items: center; }
+  .row2 svg { width: 100%; height: auto; display: block; }
+  @media (max-width: 760px) { .row2 { grid-template-columns: 1fr; } }
+  .side :global(.surf) { fill: none; stroke: #2a7aa8; stroke-width: 3; }
+  .side :global(.surf.bad) { stroke: #2a7aa8; }
+  .side :global(.string) { stroke: #d49b12; stroke-width: 2.4; }
+  .side :global(.end) { fill: #d49b12; }
+  .side :global(.lab) { font: 600 13px var(--sans); fill: var(--ink); }
+  .side :global(.drop) { stroke: var(--muted); stroke-dasharray: 3 3; }
+  .side :global(.sdot) { fill: #d49b12; stroke: #fff; stroke-width: 2; }
+  .side :global(.gdot) { fill: #2a7aa8; stroke: #fff; stroke-width: 2; }
+  .side :global(.gdot.bad) { fill: var(--warm); }
+  .out :global(.up) { color: var(--warm); font-weight: 600; }
+</style>
