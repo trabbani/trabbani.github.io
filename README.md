@@ -60,3 +60,7 @@ as the film supports, each showing only the film's own picture and numbers): its
 its examples, its definitions in its words, its pictures. Interactives may let the reader move the film's own
 picture (drag the warehouse, step it, run the agent from the film's starts) but must not add a new example, a new
 cost, a new formula or a new claim, even from another film of the same course. (Owner, 2026-12-16.)
+
+## Phone inbox
+Phone inbox `blog-manager`: re-arm `python3 -I ~/start-here/liaison/watch.py --as blog-manager` (background) per
+~/start-here/liaison/DEVBOX.md.
