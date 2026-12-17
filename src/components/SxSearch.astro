@@ -9,7 +9,7 @@ import { DATA, WANT, BEST, KEYS, INK, star } from '../lib/sx';
 const { sets = ['disc'], shade = false, title = 'five starts', width = 'wide' } = Astro.props;
 const names: Record<string, string> = { disc: 'Zero to full: the disc', ring: 'A lowest setting: the ring', filled: 'The hole filled in' };
 const P = plane();
-const leanOf: Record<string, string> = { A: '75° away from the ship', B: '35° away from the ship', C: '5° away from the ship', D: '30° toward the ship', E: '75° toward the ship' };
+const colourOf: Record<string, string> = { A: 'pink', B: 'violet', C: 'blue', D: 'green', E: 'amber' };
 ---
 <figure class:list={['ix', 'sxsearch', `w-${width}`]} data-sets={JSON.stringify(sets)}>
   <div class="ix-head">
@@ -22,10 +22,10 @@ const leanOf: Record<string, string> = { A: '75° away from the ship', B: '35° 
   <div class="cols">
     <svg viewBox="0 0 600 600" role="img" aria-label="The push plane with five starting pushes and the paths of their searches">
       <defs><clipPath id={`sxs-clip-${sets.join('')}`}><path d={regionPath('disc', P)} /></clipPath></defs>
+      <image class="shadeimg" x={P.C - P.R} y={P.C - P.R} width={2 * P.R} height={2 * P.R} clip-path={`url(#sxs-clip-${sets.join('')})`} style="display:none" />
       <line x1="30" x2="570" y1={P.C} y2={P.C} class="axl" /><line y1="30" y2="570" x1={P.C} x2={P.C} class="axl" />
       <text x="566" y={P.C + 24} text-anchor="end" class="ax">toward the ship →</text>
       <text x={P.C + 8} y="42" class="ax">up</text>
-      <image class="shadeimg" x={P.C - P.R} y={P.C - P.R} width={2 * P.R} height={2 * P.R} clip-path={`url(#sxs-clip-${sets.join('')})`} style="display:none" />
       <path class="s-disc" d={regionPath('disc', P)} />
       <path class="s-ring" d={regionPath('ring', P)} fill-rule="evenodd" />
       <path class="s-hole" d={regionPath('hole', P)} />
@@ -39,7 +39,7 @@ const leanOf: Record<string, string> = { A: '75° away from the ship', B: '35° 
     <div class="side">
       <div class="ix-row starts">
         <button class="ix-btn st on" data-k="all">All five</button>
-        {KEYS.map((k) => <button class="ix-btn st" data-k={k} style={`--c:${INK[k]}`} aria-label={`The start leaning ${leanOf[k]}`} title={`leaning ${leanOf[k]}`}><i></i></button>)}
+        {KEYS.map((k) => <button class="ix-btn st" data-k={k} style={`--c:${INK[k]}`} aria-label={`The ${colourOf[k]} start`} title={`the ${colourOf[k]} start`}><i></i></button>)}
       </div>
       <button class="ix-btn go run">Run the search</button>
       <div class="ix-verdict"></div>
@@ -79,16 +79,16 @@ const leanOf: Record<string, string> = { A: '75° away from the ship', B: '35° 
       ends.innerHTML = '';
       const v = q<HTMLElement>('.ix-verdict'), left = pick === 'A' || pick === 'B';
       if (set === 'disc') {
-        badge(BEST, '38 %, 23 points', 'gold', 14, 30);
+        badge(BEST, '38 %, 23 points', 'gold', -14, 34, 'end');
         v.className = 'ix-verdict yes';
         v.innerHTML = pick === 'all' ? '<b>Five starts, one answer.</b> All five stop at the same push: 38 % of full, leaning 52° from straight up, toward the ship. It costs 23 points, the cheapest push in the whole disc.'
           : '<b>The same push.</b> This start stops where all five stop: 38 % of full, 52° toward the ship, 23 points.';
       } else if (set === 'filled') {
-        badge(BEST, '38 %', 'gold', 14, 30);
+        badge(BEST, '38 %', 'gold', -14, 34, 'end');
         v.className = 'ix-verdict no';
         v.innerHTML = '<b>Every search agrees again,</b> wherever it starts. But they agree on that disc\'s best push: 38 % of full. That\'s below our lowest setting of 45, in the hole. Our engine can\'t make it.';
       } else {
-        if (pick === 'all' || !left) badge(RIGHT, '24', 'gold', 16, -10);
+        if (pick === 'all' || !left) badge(RIGHT, '24', 'gold', 14, 32);
         if (pick === 'all' || left) badge(LEFT, '94', 'red', -16, -10, 'end');
         if (pick === 'all') { v.className = 'ix-verdict no'; v.innerHTML = '<b>Different starts, different answers:</b> 24 points, and 94, about four times as much. Three stop at 45 %, leaning 57° toward the ship. The two that started leaning farthest from the ship stop at 45 %, leaning 40° away from it.'; }
         else if (left) { v.className = 'ix-verdict no'; v.innerHTML = '<b>Stuck at 94.</b> This search slid down to the left edge of the hole: 45 %, leaning 40° away from the ship. The cheaper push is on the other side.'; }

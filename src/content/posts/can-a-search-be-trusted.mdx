@@ -2,7 +2,7 @@
 title: Can a search be trusted?
 date: 2026-12-17T22:01:00Z
 dek: "Part 2 of the landing problem: a search sees only the pushes around it. Why does it still end at the best push in the whole disc?"
-summary: A search sees only the pushes around it, yet on this made-up engine, wherever a search stops is the best push. Five starts all stop at 38 % of full, 23 points. It takes two things, the straight line between two pushes stays inside the disc, and along that line the bill stays under its string.
+summary: "A search sees only the pushes around it, yet on this made-up engine, wherever a search stops is the best push. Five starts all stop at 38 % of full, 23 points. It takes two things: the straight line between two pushes stays inside the disc, and along that line the bill stays under its string."
 status: wip
 topic: convex-optimization
 series: landing
@@ -59,7 +59,7 @@ So the halfway push is never longer than the two pushes' lengths, averaged. If b
 
 Now the bill, and first its fuel. Fuel grows in step with the push's length, and that length again stays under the average, tip to tail. Picture the fuel along the line, and draw a straight string between the fuels at its two ends. The fuel never rises above that string.
 
-Then the misses from the target push. Count each miss in tens of percent, and it costs the miss times itself. Say one push misses sideways by nothing, and the other by forty percent, with the same up part. Their misses cost 0 and 16 points, so their average is 8. Halfway between, the miss is twenty percent, so it costs 4. That's below the average of 8.
+Then the misses from the target push. Count each miss in tens of percent, and it costs the miss times itself. Say one push misses sideways by nothing, and the other by 40 %, with the same up part. Their misses cost 0 and 16 points, so their average is 8. Halfway between, the miss is 20 %, so it costs 4. That's below the average of 8.
 
 And it always works that way. Halfway, the miss's points fall short of the average by half the gap between the misses, times itself. Here the gap is four tens of percent. Half of it is two, and two times two is four. A number times itself is never below zero. So halfway, a miss never costs more than the average. The same holds for the up miss.
 
@@ -86,7 +86,7 @@ That took two things. The straight line between two pushes stays inside the disc
 
 But a real engine, once lit, can't throttle all the way down to zero [1]. Can its search still be trusted? That is [part 3](/posts/the-engine-that-cant-throttle-down/).
 
-<Plate src="/art/which-pushes-can-a-landing-rocket-use/descent.jpg" alt="A rocket booster falling through a dusk sky toward a small lit ship on the sea" caption="A real engine, once lit, can't throttle all the way down to zero." />
+<Plate src="/art/which-pushes-can-a-landing-rocket-use/burn.jpg" alt="Close on a booster's engine firing just above a landing ship's deck at sunset" caption="A real engine, once lit, can't throttle all the way down to zero." />
 
 ## Side road: the two facts, in symbols
 

@@ -53,7 +53,7 @@ const names: Record<string, string> = {
     // pairs of choices inside the solid (piece 4, s4.19-s4.24)
     const PAIRS = [[[-0.35, 0.3, 0.62], [0.5, -0.2, 0.9]], [[0.1, 0.55, 0.7], [-0.3, -0.45, 0.58]], [[0.6, 0.35, 0.95], [-0.15, -0.1, 0.5]]];
     const draw = () => {
-      const g = +gIn.value; q('.gv').textContent = `${Math.round(g * 100)} %`;
+      const g = +gIn.value; q('.gv').textContent = Math.abs(g - FLOOR) < 0.005 ? '45 %' : g > 0.995 ? 'full' : '';
       const [L0, L1, L2, L3] = ['.L0', '.L1', '.L2', '.L3'].map((s) => q(s)); [L0, L1, L2, L3].forEach((x) => (x.innerHTML = ''));
       q<HTMLElement>('.gsl').style.display = mode === 'disc' ? '' : 'none';
       // the floor: the push plane
@@ -97,7 +97,7 @@ const names: Record<string, string> = {
       } else if (mode === 'inside') {
         const T = [0.18, 0.12], h = 0.8; const p = [T[0], T[1], h];
         seg([0, 0, h], p, 'shortarrow', L3); seg([T[0], T[1], 0], p, 'drop', L3); seg([0, 0, 0], [0, 0, h], 'thr', L3);
-        dot(p, 'redp', L3, 8); lab(p, 'arrow shorter than its throttle', 'red', L3, 14, -6);
+        dot(p, 'redp', L3, 8); lab(p, 'arrow shorter than its throttle', 'red', L3, 0, -18, 'middle');
         v.className = 'ix-verdict no';
         v.innerHTML = 'A point inside the solid, off the wall, has an arrow shorter than its throttle. It pays for more push than it uses. Our engine can\'t do that. Only the wall is real.';
       } else if (mode === 'line') {
@@ -197,7 +197,7 @@ const names: Record<string, string> = {
   .sxsolid :global(.lpath) { fill: none; stroke-width: 2.6; stroke-linejoin: round; }
   .sxsolid :global(.lhead) { stroke: #fff; stroke-width: 1.6; }
   .sxsolid :global(.lstart) { fill: #fff; stroke-width: 2.4; }
-  @media (max-width: 600px) { .sxsolid :global(.lab) { font-size: 20px; } .sxsolid :global(.lab.big) { font-size: 26px; } }
+  @media (max-width: 600px) { .sxsolid :global(.lab) { font-size: 27px; } .sxsolid :global(.lab.big) { font-size: 32px; } }
   .sl { display: grid; grid-template-columns: 4.6rem 1fr auto; gap: .7rem; align-items: center; font: .85rem var(--sans); color: var(--ink-2); margin-bottom: .6rem; }
   .sl b { font: 500 .9rem var(--mono); min-width: 3rem; }
 </style>

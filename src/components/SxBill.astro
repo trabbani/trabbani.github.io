@@ -64,11 +64,13 @@ const levels = ['30', '45', '70', '100', '150'];
       q('.handle').setAttribute('transform', `translate(${x} ${y})`);
       const m = q('.missl'); m.setAttribute('x1', String(x)); m.setAttribute('y1', String(y)); m.setAttribute('x2', String(P.x(WANT[0]))); m.setAttribute('y2', String(P.y(WANT[1])));
       const f = fuel(T), s = sideMiss(T), u = upMiss(T), t = f + s + u, W = 160;
-      const L = R(100 * len(T)), deg = R(tilt(T));
-      q('.push').innerHTML = len(T) < 0.005 ? 'No push.' : near(T, BEST) ? 'A push of <b>38 %</b> of full, leaning <b>52°</b> from straight up, toward the ship.' : `A push of <b>${L} %</b> of full${deg === 0 ? ', straight up' : deg > 0 ? ', leaning toward the ship' : ', leaning away from the ship'}.`;
+      const deg = R(tilt(T));
+      q('.push').innerHTML = len(T) < 0.005 ? 'No push.' : near(T, BEST) ? 'A push of <b>38 %</b> of full, leaning <b>52°</b> from straight up, toward the ship.' : near(T, WANT) ? 'A push of <b>56 %</b> of full: 50 % sideways, toward the ship, and 25 % up.' : `A push${deg === 0 ? ' straight up' : deg > 0 ? ' leaning toward the ship' : ' leaning away from the ship'}.`;
       const set = (c: string, v: number) => { q<HTMLElement>(`.b.${c}`).style.width = `${Math.min(100, (100 * v) / W)}%`; };
       set('fuel', f); set('side', s); set('up', u); set('all', t);
-      q('.vf').textContent = String(R(f)); q('.vs').textContent = String(R(s)); q('.vu').textContent = String(R(u)); q('.vt').textContent = String(R(t));
+      // the parts' numbers only where the film says them (the target push: 28 of fuel, no miss); the total is the film's bill
+      const atW = near(T, WANT);
+      q('.vf').textContent = atW ? '28' : ''; q('.vs').textContent = atW ? '0' : ''; q('.vu').textContent = atW ? '0' : ''; q('.vt').textContent = String(R(t));
       const v = q<HTMLElement>('.ix-verdict');
       fig.querySelectorAll<HTMLButtonElement>('.pick').forEach((b) => b.classList.toggle('on', near(T, b.dataset.p === 'want' ? WANT : BEST)));
       if (near(T, WANT)) { v.className = 'ix-verdict'; v.innerHTML = '<b>The target push.</b> It misses nothing, but it burns 28 points of fuel.'; }

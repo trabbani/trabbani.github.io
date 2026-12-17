@@ -24,7 +24,7 @@ const P = plane();
       <path class="s-hole" d={regionPath('hole', P)} />
       <path class="arc" /><line class="outl" /><line class="crossok1" /><line class="crossbad" /><line class="crossok2" />
       <circle class="gold" r="10" cx={P.x(RIGHT[0])} cy={P.y(RIGHT[1])} /><text class="bl gl" x={P.x(RIGHT[0]) + 16} y={P.y(RIGHT[1]) - 10}>24</text>
-      <circle class="red" r="10" cx={P.x(LEFT[0])} cy={P.y(LEFT[1])} /><text class="bl rl" x={P.x(LEFT[0]) - 16} y={P.y(LEFT[1]) - 10} text-anchor="end">94</text>
+      <circle class="red" r="10" cx={P.x(LEFT[0])} cy={P.y(LEFT[1])} /><text class="bl rl" x={P.x(LEFT[0]) + 4} y={P.y(LEFT[1]) + 34} text-anchor="middle">94</text>
       <circle class="walker" r="8" />
     </svg>
     <div class="side">
@@ -63,7 +63,7 @@ const P = plane();
       hide('.walker', mode !== 'edge'); hide('.sdot', mode !== 'edge');
       q('.walker').setAttribute('cx', String(P.x(T[0]))); q('.walker').setAttribute('cy', String(P.y(T[1])));
       q('.sdot').setAttribute('cx', String(SX(w))); q('.sdot').setAttribute('cy', String(SY(cost(T))));
-      L('.outl', LEFT, [LEFT[0] * 1.35, LEFT[1] * 1.35]);
+      L('.outl', LEFT, [LEFT[0] * 1.6, LEFT[1] * 1.6]);
       // the straight line from the left stop to the right one: its middle is in the hole
       const pts = Array.from({ length: 401 }, (_, i) => { const t = i / 400; return [LEFT[0] + t * (RIGHT[0] - LEFT[0]), LEFT[1] + t * (RIGHT[1] - LEFT[1])]; });
       const inH = pts.map((p) => Math.hypot(p[0], p[1]) < FLOOR - 1e-9), a = inH.indexOf(true), b = inH.lastIndexOf(true);

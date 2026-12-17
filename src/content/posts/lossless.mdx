@@ -2,7 +2,7 @@
 title: Lossless
 date: 2026-12-17T22:04:00Z
 dek: "Part 5 of the landing problem: in the loosened problem, every search stops on the wall, at the best push the engine can make. The loosening lost nothing."
-summary: In the loosened problem, all five searches in our toy stop on the wall, at the ring's best push, 24 points. The loosening lost nothing, which is called lossless convexification. For a Mars landing they posed in 2007, two researchers at NASA's Jet Propulsion Laboratory loosened the lowest setting the same way, and proved the loosened best plan is one the real engine can fly.
+summary: "In the loosened problem, all five searches in our toy stop on the wall, at the ring's best push, 24 points. The loosening lost nothing, which is called lossless convexification. For a Mars landing they posed in 2007, two researchers at NASA's Jet Propulsion Laboratory loosened the lowest setting the same way, and proved the loosened best plan is one the real engine can fly."
 status: wip
 topic: convex-optimization
 series: landing
@@ -20,7 +20,7 @@ import SxLaptop from '../../components/SxLaptop.astro';
 import SxStopProof from '../../components/SxStopProof.astro';
 import SxArrowCheck from '../../components/SxArrowCheck.astro';
 
-<Takeaway label="The claim">In the loosened problem, every search in our toy stops on the wall: the throttle at 45 %, the push just as strong, leaning 57° toward the ship, 24 points. That is the ring's best push, the one two of the five searches missed on the ring. The loosening lost nothing: that's called lossless convexification. Make the problem convex, and a computer finishes in a known number of steps, and wherever its search stops, nothing is cheaper.</Takeaway>
+<Takeaway label="The claim">In the loosened problem, every search in our toy stops on the wall: the throttle at 45 %, the push just as strong, leaning 57° toward the ship, 24 points. That is the ring's best push: on the ring, three of the five searches found it, and two stopped at 94. The loosening lost nothing: that's called lossless convexification. Make the problem convex, and a computer finishes in a known number of steps, and wherever its search stops, nothing is cheaper.</Takeaway>
 
 This post follows the film above, part 5 and the last of the landing problem. In our toy, a throttle turns the ring of possible pushes into the wall of a solid that passes the straight-line test ([part 4](/posts/one-dimension-up/)). But a search in the solid could stop off the wall, where the arrow is shorter than the throttle. Where will it stop?
 
@@ -44,7 +44,7 @@ Five starts, one answer, and it sits on the wall. The arrow is as long as the th
 
 Why can this answer be trusted? The solid passes the straight-line test: the line between any two of its points stays inside. And along any straight line, the bill stays under a straight string between its ends. Fuel on the throttle changes in a straight line, and the misses stay under their string.
 
-<SxStopProof cheapLabel="a cheaper choice" title="suppose a search stopped, in the solid" steps={[
+<SxStopProof solid cheapLabel="a cheaper choice" title="suppose a search stopped, in the solid" steps={[
   'Suppose a search stopped, with a cheaper choice somewhere.',
   'Follow the line to it, inside the solid.',
   'Along that line, the bill stays under a string sloping down.',
@@ -88,7 +88,7 @@ We chose our toy's numbers so this works. With a target push weaker than 45 %, t
 
 In 2007, two researchers at NASA's Jet Propulsion Laboratory took on a Mars landing with the least fuel [2]. At every moment, they loosened the lowest setting the same way [3]. For the problem they posed, they proved that the loosened best plan is one the real engine can fly [3].
 
-But a booster's plan has to be ready in a fraction of a second [1]. Can the computer count on finishing? Problems built from cones like this one, cut by flat slices, are called **second-order cone programs** [2]. Solvers find their best answer to any accuracy we ask, within a number of steps known in advance [3].
+But a booster's plan has to be ready in a fraction of a second [1]. Can the computer count on finishing? Problems built from cones like this one, cut by flat slices, are called **second-order cone programs** [2, 8]. Solvers find their best answer to any accuracy we ask, within a number of steps known in advance [3].
 
 <Plate src="/art/which-pushes-can-a-landing-rocket-use/testrocket.jpg" alt="A small test rocket descending on its flame over a desert pad at dusk" caption="A small test rocket over a desert pad. In 2013, the laboratory's guidance software flew on board one called Xombie." />
 
@@ -112,7 +112,7 @@ $$
 
 Fuel $50\,g$ is a straight line in $g$, and the misses stay under their strings, so the bill stays under its string along any line in the solid; the solid is convex (part 4). Where no small step lowers the bill, nothing in the solid is cheaper.
 
-Why $g = 0.45$: with no lowest setting, the best choice is $T^\star$ with $\lVert T^\star \rVert = g^\star = 0.38$. From any choice with $g > 0.45$, the line down to $(T^\star, g^\star)$ crosses $g = 0.45$, and the bill there is under the falling string, so lower.
+Why $g = 0.45$: with no lowest setting, the best choice is $T^\star$ with $\lVert T^\star \rVert = g^\star \approx 0.38$. From any choice with $g > 0.45$, the line down to $(T^\star, g^\star)$ crosses $g = 0.45$, and the bill there is under the falling string, so lower.
 
 Why $\lVert T \rVert = g$: at $g = 0.45$ the fuel is fixed at $50 \times 0.45$, and the target push (56 % long) lies beyond the edge $\lVert T \rVert = 0.45$, so a step toward it is allowed and lowers the miss. The best arrow reaches the edge. The check, at the same lean: an arrow of 45 % costs 24 points, an arrow of 40 % costs 26.
 
@@ -122,8 +122,9 @@ The toy's numbers (the 45 % lowest setting, the pushes, the points, the five sta
 
 1. Lars Blackmore, "Autonomous Precision Landing of Space Rockets", *The Bridge* (National Academy of Engineering), Winter 2016, 46(4):15–20 (author: principal rocket landing engineer at SpaceX). p. 19: "The computation must be done autonomously, in a fraction of a second"; "SpaceX uses CVXGEN (Mattingley and Boyd 2012) to generate customized flight code, which enables very high-speed onboard convex optimization." [Frontiers of Engineering reprint](https://nap.nationalacademies.org/read/23659/chapter/10).
 2. Behçet Açıkmeşe and Scott R. Ploen (Jet Propulsion Laboratory, California Institute of Technology), "Convex Programming Approach to Powered Descent Guidance for Mars Landing", *Journal of Guidance, Control, and Dynamics* 30(5):1353–1366, 2007: the minimum-fuel powered descent problem for Mars pinpoint landing, posed "as a second-order cone programming problem". [doi:10.2514/1.27553](https://doi.org/10.2514/1.27553).
-3. Lars Blackmore, Behçet Açıkmeşe and Daniel P. Scharf, "Minimum-Landing-Error Powered-Descent Guidance for Mars Landing Using Convex Optimization", *JGCD* 33(4):1161–1171, 2010. On [2]: the key innovations are "to relax these nonconvex constraints ... and to show that the optimal solution of this relaxed problem is also an optimal solution"; "We refer to this approach as lossless convexification"; "the global optimum can be computed to any given accuracy with an a priori known upper bound on the number of iterations". [doi:10.2514/1.47202](https://doi.org/10.2514/1.47202).
+3. Lars Blackmore, Behçet Açıkmeşe and Daniel P. Scharf, "Minimum-Landing-Error Powered-Descent Guidance for Mars Landing Using Convex Optimization", *JGCD* 33(4):1161–1171, 2010. On [2]: the relaxation $\lVert T_c(t) \rVert \le \Gamma(t)$, $\rho_1 \le \Gamma(t) \le \rho_2$, with $\Gamma$ a "slack variable related to thrust magnitude"; the key innovations are "to relax these nonconvex constraints ... and to show that the optimal solution of this relaxed problem is also an optimal solution"; "We refer to this approach as lossless convexification"; "the global optimum can be computed to any given accuracy with an a priori known upper bound on the number of iterations". [doi:10.2514/1.47202](https://doi.org/10.2514/1.47202).
 4. Behçet Açıkmeşe, John M. Carson III and Lars Blackmore, "Lossless Convexification of Nonconvex Control Bound and Pointing Constraints of the Soft Landing Optimal Control Problem", *IEEE Transactions on Control Systems Technology* 21(6):2104–2113, 2013. [doi:10.1109/TCST.2012.2237346](https://doi.org/10.1109/TCST.2012.2237346).
 5. NASA JPL news, "JPL, Masten Testing New Precision Landing Software", 2013: the divert test on September 20, 2013, a "half-mile-long (0.8-kilometer), three-dimensional divert". [jpl.nasa.gov](https://www.jpl.nasa.gov/news/jpl-masten-testing-new-precision-landing-software/).
 6. D. P. Scharf et al., "ADAPT demonstrations of onboard large-divert guidance with a VTVL rocket", IEEE Aerospace Conference, 2014: "an 800 m divert ... and it did so in ~100 ms on board Xombie as it was descending". [doi:10.1109/AERO.2014.6836462](https://doi.org/10.1109/AERO.2014.6836462).
 7. D. Malyuta, T. P. Reynolds, M. Szmuk, T. Lew, R. Bonalli, M. Pavone and B. Açıkmeşe, "Convex Optimization for Trajectory Generation", 2021: "Although SpaceX's methods are undiscolsed [sic], we know that convex optimization is used by the Falcon 9 rocket". [arXiv:2106.09125](https://arxiv.org/abs/2106.09125).
+8. Stephen Boyd and Lieven Vandenberghe, *Convex Optimization*, Cambridge University Press, 2004, §2.2.3: the second-order cone, $\{(x, t) : \lVert x \rVert_2 \le t\}$. [Free online](https://web.stanford.edu/~boyd/cvxbook/).

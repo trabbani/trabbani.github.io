@@ -84,7 +84,7 @@ const cuts = [50, 40, 30, 20];
         bm.setAttribute('y', String(base - fh - mh)); bm.setAttribute('height', String(mh));
         const tot = g.querySelector('.tot')!; tot.setAttribute('y', String(base - fh - mh - 8)); tot.textContent = String(t);
         const nf = g.querySelector('.nf')!; nf.setAttribute('y', String(base - Math.min(fh, 240) / 2 + 5)); nf.textContent = k === 'agent' ? '' : String(f);
-        const nm = g.querySelector('.nm')!; nm.setAttribute('y', String(base - fh - mh / 2 + 5)); nm.textContent = k !== 'agent' && m ? `+${m}` : '';
+        const nm = g.querySelector('.nm')!; const small = mh < 20; nm.setAttribute('y', String(base - fh - mh / 2 + 5)); nm.setAttribute('x', String(56 + i * 78 + (small ? 32 : 0))); nm.setAttribute('text-anchor', small ? 'start' : 'middle'); nm.classList.toggle('out', small); nm.textContent = k !== 'agent' && m ? `+${m}` : '';
         void R;
       });
       const v = q<HTMLElement>('.ix-verdict'); v.className = `ix-verdict${c === '30' || c === 'agent' ? ' yes' : ''}`; v.innerHTML = TEXT[c];
@@ -112,7 +112,7 @@ const cuts = [50, 40, 30, 20];
   .bf { fill: #9fb2e6; transition: all .25s; } .bf.gold { fill: #e0a100; }
   .bm { fill: #c2410c; opacity: .85; transition: all .25s; }
   .tot { font: 600 17px var(--mono); fill: var(--ink); }
-  .nf { font: 14px var(--mono); fill: #0f1216; } .nm { font: 600 13px var(--mono); fill: #fff; }
+  .nf { font: 14px var(--mono); fill: #0f1216; } .nm { font: 600 13px var(--mono); fill: #fff; } .nm.out { fill: #c2410c; }
   .xl { font: 14px var(--mono); fill: var(--muted); }
   .key { display: flex; gap: 1rem; font: .8rem var(--sans); color: var(--ink-2); margin: .3rem 0 .2rem; flex-wrap: wrap; }
   .key i { display: inline-block; width: .8rem; height: .8rem; border-radius: 2px; margin-right: .35rem; vertical-align: -.1rem; }

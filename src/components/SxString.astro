@@ -16,16 +16,16 @@ const { width = 'wide' } = Astro.props;
       <button class="ix-btn part" data-p="bill">The whole bill</button>
     </div>
   </div>
-  <svg viewBox="0 0 790 360" role="img" aria-label="Side view: the bill along the line between two pushes, and the straight string between its ends">
+  <div class="ix-scroll"><svg viewBox="0 0 790 370" role="img" aria-label="Side view: the bill along the line between two pushes, and the straight string between its ends">
     <line x1="60" x2="720" y1="300" y2="300" class="axl" />
     <text x="60" y="330" class="ax endl0">one push</text><text x="720" y="330" class="ax endl1" text-anchor="end">the other push</text>
-    <text x="390" y="330" class="ax" text-anchor="middle">along the straight line between them →</text>
+    <text x="390" y="356" class="ax" text-anchor="middle">along the straight line between them →</text>
     <path class="curve" /><line class="string" />
     <g class="halves"></g>
     <line class="probe" y1="40" y2="300" />
     <circle class="pc" r="7" /><circle class="ps" r="6" />
     <g class="nums"></g>
-  </svg>
+  </svg></div>
   <div class="ctrl">
     <label class="sl">along the line <input class="u" type="range" min="0" max="1" step="0.01" value="0.5" /></label>
     <button class="ix-btn half">Halfway</button>
@@ -71,7 +71,7 @@ const { width = 'wide' } = Astro.props;
         txt(X(0) - 8, Y(0) + 6, '0', 'nv', 'end'); txt(X(1) + 8, Y(16) + 6, '16', 'nv', 'start');
         if (half) { txt(X(0.5) - 14, Y(8) - 14, 'the string: 8', 'nv s', 'end'); txt(X(0.5) + 12, Y(4) + 22, 'misses by 20 %: 4', 'nv c', 'start'); txt(X(0.5) - 14, Y(6) + 28, 'short by 2 × 2', 'nv g', 'end'); }
         v.className = 'ix-verdict yes';
-        v.innerHTML = half ? 'Their misses cost 0 and 16 points, so their average is 8. Halfway between, the miss is 20 %, so it costs 4. That\'s below the average of 8. The shortfall is half the gap between the misses (four tens of percent, so half is 2), times itself: 2 × 2 = 4.'
+        v.innerHTML = depth ? 'It holds between any two points of the line, so halfway of halfway, and on. So the miss never rises above its string anywhere along the line.' : half ? 'Their misses cost 0 and 16 points, so their average is 8. Halfway between, the miss is 20 %, so it costs 4. That\'s below the average of 8. The shortfall is half the gap between the misses (four tens of percent, so half is 2), times itself: 2 × 2 = 4.'
           : depth ? 'It holds between any two points of the line, so halfway of halfway, and on. So the miss never rises above its string anywhere along the line.'
           : 'A number times itself is never below zero. So halfway, a miss never costs more than the average. Slide along the line: the miss stays under its string.';
       } else if (part === 'fuel') {
@@ -85,7 +85,8 @@ const { width = 'wide' } = Astro.props;
     fig.querySelectorAll<HTMLButtonElement>('.part').forEach((b) => b.addEventListener('click', () => { part = b.dataset.p!; depth = 0; fig.querySelectorAll('.part').forEach((o) => o.classList.toggle('on', o === b)); draw(); }));
     uIn.addEventListener('input', draw);
     q('.half').addEventListener('click', () => { uIn.value = '0.5'; draw(); });
-    q('.again').addEventListener('click', () => { depth = depth >= 4 ? 0 : depth + 1; draw(); });
+    q('.again').addEventListener('click', () => { depth = Math.min(4, depth + 1); draw(); });
+    uIn.addEventListener('change', () => { depth = 0; draw(); });
     draw();
   });
 </script>

@@ -2,7 +2,7 @@
 title: The engine that can't throttle down
 date: 2026-12-17T22:02:00Z
 dek: "Part 3 of the landing problem: a lowest setting turns the disc of pushes into a ring, and a search can stop sure of itself and be wrong."
-summary: In our toy, an engine's lowest setting turns the disc of pushes into a ring. Five searches no longer agree, three stop at 24 points and two at 94. The straight-line test tells which allowed pushes are safe; the disc passes it and is called convex, the ring fails.
+summary: "In our toy, an engine's lowest setting turns the disc of pushes into a ring. Five searches no longer agree: three stop at 24 points and two at 94. A test on the allowed pushes alone, the straight-line test, shows why: the disc passes it and is called convex; the ring fails."
 status: wip
 topic: convex-optimization
 series: landing
@@ -27,13 +27,13 @@ This post follows the film above, part 3 of the landing problem. On a full disc 
 
 ## The lowest setting
 
-Real rocket engines have a lowest setting. Once lit, they can't be throttled below it [2].
+Real rocket engines have a lowest setting. Once lit, they can't be throttled below it [1].
 
-That matters for a landing. SpaceX's landing engineer has written that for large rocket engines, throttling down to a hover is hard and wasteful [1]. Instead, a Falcon 9 booster must reach zero speed at exactly zero height. If it stops too high, it starts going back up [1]. So a landing plan has to live with the lowest setting.
+That matters for a landing. SpaceX's landing engineer has written that for large rocket engines, throttling down to a hover is hard and wasteful [2]. Instead, a Falcon 9 booster must reach zero speed at exactly zero height. If it stops too high, it starts going back up [2]. So a landing plan has to live with the lowest setting.
 
 <Plate src="/art/which-pushes-can-a-landing-rocket-use/landing.jpg" alt="A booster standing on a landing ship's deck at sea, legs out, the sun low" caption="A booster must reach zero speed at exactly zero height." />
 
-Real figures differ from engine to engine. In our toy, the lowest setting is forty-five percent of full push. So every arrow shorter than 45 % is gone. The disc gets a hole in the middle. It's a ring.
+Real figures differ from engine to engine. In our toy, the lowest setting is 45 % of full push. So every arrow shorter than 45 % is gone. The disc gets a hole in the middle. It's a ring.
 
 And look where the best push was with no lowest setting: 38 % of full. That's in the hole. Our engine can't make it.
 
@@ -96,7 +96,7 @@ $$
 The disc $\lVert x \rVert \le 1$ passes, by the tip-to-tail inequality of [part 2](/posts/can-a-search-be-trusted/): $\lVert (1-t)\,x + t\,y \rVert \le (1-t)\lVert x \rVert + t \lVert y \rVert \le 1$. The ring $0.45 \le \lVert x \rVert \le 1$ fails with one pair, its two stops: both are 45 % long, one leaning 40° away from the ship and one 57° toward it. They point far apart, so halfway their halves partly cancel:
 
 $$
-\left\lVert \tfrac{1}{2}\,x_{\text{left}} + \tfrac{1}{2}\,x_{\text{right}} \right\rVert = 0.30 \;<\; 0.45 \tag{2}
+\left\lVert \tfrac{1}{2}\,x_{\text{left}} + \tfrac{1}{2}\,x_{\text{right}} \right\rVert \approx 0.30 \;<\; 0.45 \tag{2}
 $$
 
 The halfway push is in the hole, so the ring is not convex.
@@ -105,5 +105,5 @@ The halfway push is in the hole, so the ring is not convex.
 
 The toy's numbers (the 45 % lowest setting, the pushes, the points, the five starts) are made up, and the film says so. Real figures differ from engine to engine.
 
-1. Lars Blackmore, "Autonomous Precision Landing of Space Rockets", *The Bridge* (National Academy of Engineering), Winter 2016, 46(4):15–20, p. 17: "For large rocket engines, throttling down to a hover is technically challenging and inefficient"; "For F9R, the rocket has to hit zero velocity at exactly zero altitude ... if it reaches zero too high, it will start going back up". [Frontiers of Engineering reprint](https://nap.nationalacademies.org/read/23659/chapter/10).
-2. Lars Blackmore, Behçet Açıkmeşe and Daniel P. Scharf, "Minimum-Landing-Error Powered-Descent Guidance for Mars Landing Using Convex Optimization", *Journal of Guidance, Control, and Dynamics* 33(4):1161–1171, 2010: "once started, the thrusters cannot be throttled below a certain level". [doi:10.2514/1.47202](https://doi.org/10.2514/1.47202).
+1. Lars Blackmore, Behçet Açıkmeşe and Daniel P. Scharf, "Minimum-Landing-Error Powered-Descent Guidance for Mars Landing Using Convex Optimization", *Journal of Guidance, Control, and Dynamics* 33(4):1161–1171, 2010: "once started, the thrusters cannot be throttled below a certain level". [doi:10.2514/1.47202](https://doi.org/10.2514/1.47202).
+2. Lars Blackmore, "Autonomous Precision Landing of Space Rockets", *The Bridge* (National Academy of Engineering), Winter 2016, 46(4):15–20, p. 17: "For large rocket engines, throttling down to a hover is technically challenging and inefficient"; "For F9R, the rocket has to hit zero velocity at exactly zero altitude ... if it reaches zero too high, it will start going back up". [Frontiers of Engineering reprint](https://nap.nationalacademies.org/read/23659/chapter/10).

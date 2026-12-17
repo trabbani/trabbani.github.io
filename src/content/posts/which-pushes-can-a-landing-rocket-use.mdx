@@ -2,7 +2,7 @@
 title: Which push should the engine make?
 date: 2026-12-17T22:00:00Z
 dek: "Part 1 of the landing problem: one moment of a made-up landing, and why the best push is shorter than the target push."
-summary: At one moment of a made-up landing, the best push is shorter than the target push. The target push misses nothing but burns 28 points of fuel; a shorter push that misses a little costs 23. A small miss costs little, because it's counted times itself, and every bit of push burns fuel.
+summary: "At one moment of a made-up landing, the best push is shorter than the target push. The target push misses nothing but burns 28 points of fuel; a shorter push that misses a little costs 23. A small miss costs little, because it's counted times itself, and every bit of push burns fuel."
 status: wip
 topic: convex-optimization
 series: landing
@@ -22,7 +22,7 @@ import SxLaptop from '../../components/SxLaptop.astro';
 
 <Takeaway label="The claim">At one moment of a made-up landing, the best push is shorter than the target push. The target push misses nothing, but it burns 28 points of fuel. The agent's push, 38 % of full, leaning 52° from straight up toward the ship, misses a little and costs 23. A small miss costs little, because it's counted times itself, and every bit of push burns fuel.</Takeaway>
 
-This post follows the film above, part 1 of the landing problem. The toy's numbers are made up, as the film says. Every number here is one the film says, and every figure is drawn from them.
+This post follows the film above, part 1 of the landing problem. The toy's numbers are made up, as the film says. Every number in the text is one the film says, and every figure is drawn from the film's bill. The interactives let you work that bill out for any push you pick.
 
 ## The want
 
@@ -48,11 +48,11 @@ Our made-up engine can throttle anywhere from zero up to full push. To keep it s
 
 ## The target push, and the bill
 
-To stay exactly on track for the ship, this moment calls for one push: fifty percent of full push sideways, toward the ship, and twenty-five percent up. Call it the **target push**. But any push also burns fuel, and the booster carries only so much.
+To stay exactly on track for the ship, this moment calls for one push: 50 % of full push sideways, toward the ship, and 25 % up. Call it the **target push**. But any push also burns fuel, and the booster carries only so much.
 
 We'll score every push in points, and fewer is better. A full push burns 50 points of fuel, and half a push burns half as much. The target push's arrow runs straight from tail to tip, so it's shorter than going sideways and then up. It's 56 % of full, so it burns 28 points of fuel.
 
-Any other push drifts off track, and that costs points too. Miss the target push sideways by ten percent of full push, and it costs one point. Miss by twenty percent, and it costs four. Miss by thirty percent, and it costs nine.
+Any other push drifts off track, and that costs points too. Miss the target push sideways by 10 % of full push, and it costs 1 point. Miss by 20 %, and it costs 4. Miss by 30 %, and it costs 9.
 
 <Stats items={[{ value: '1', unit: 'pt', label: 'miss 10 % · 1 × 1' }, { value: '4', unit: 'pts', label: 'miss 20 % · 2 × 2' }, { value: '9', unit: 'pts', label: 'miss 30 % · 3 × 3' }]} />
 
@@ -70,23 +70,23 @@ So which push would you choose at this moment? Try it: drag the arrow.
 
 ## The guess, and the agent
 
-The engineer takes the problem to his AI agent. Press the button to replay the exchange, word for word from the film.
+The engineer takes the problem to his AI agent. Press **Ask the agent** to replay the exchange, word for word from the film.
 
 <SxLaptop pic="arrow" you="One push, up to full, in any direction. A full push burns fifty points of fuel, a weaker one less, in proportion. I want fifty percent sideways toward the ship, and twenty-five up. A sideways miss costs the miss times itself, in tens of percent. An up miss costs ten times that. Which push costs the fewest points?" agent={["Push at thirty-eight percent of full, leaning fifty-two degrees from straight up, toward the ship. That costs twenty-three points."]} />
 
-Most of you probably chose the target push. It misses nothing, but it burns 28 points of fuel. The agent's push is shorter, and it misses the target push a little. Yet it costs 23 points, about five fewer.
+Most of you probably chose the target push. It misses nothing, but it burns 28 points of fuel. The agent's push is shorter, and it misses the target push a little. Yet it costs 23 points, about 5 fewer.
 
 <Stats items={[{ value: '28', unit: 'pts', label: 'the target push · 56 %' }, { value: '23', unit: 'pts', label: "the agent's push · 38 %", best: true }]} />
 
 ## Why a push that misses wins
 
-Why does a push that misses win? An up miss costs ten times as much. So keep the up part at twenty-five percent, and cut only the sideways part. Step through the cuts:
+Why does a push that misses win? An up miss costs ten times as much. So keep the up part at 25 %, and cut only the sideways part. Step through the cuts:
 
 <SxCutWalk />
 
-Each cut saves about four points of fuel. But each cut adds more miss than the one before: one point, then three more, then five more. The third cut adds five points of miss, and saves only four of fuel. So the best of these is thirty percent sideways, at 24 points.
+Each cut saves about 4 points of fuel. But each cut adds more miss than the one before: 1 point, then 3 more, then 5 more. The third cut adds 5 points of miss, and saves only 4 of fuel. So the best of these is 30 % sideways, at 24 points.
 
-The agent's push has that same sideways part, thirty percent. It also gives up a little of the up part, which saves more fuel than it costs. Its whole length is 38 %, and it costs 23.
+The agent's push has that same sideways part, 30 %. It also gives up a little of the up part, which saves more fuel than it costs. Its whole length is 38 %, and it costs 23.
 
 ## The whole picture
 

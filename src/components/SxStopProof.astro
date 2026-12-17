@@ -4,14 +4,14 @@
 // imagined cheaper push (dashed): the bill stays under the string, the string slopes down, so the first small step is
 // cheaper, and the imagined stop is struck. The curve is the film's bill along one line in the disc, drawn with no
 // numbers (it is a picture of an imagined case, as in the film).
-const { steps, title = 'suppose a search stopped', cheapLabel = 'a cheaper push', width = 'wide' } = Astro.props;
+const { steps, title = 'suppose a search stopped', cheapLabel = 'a cheaper push', solid = false, width = 'wide' } = Astro.props;
 ---
-<figure class:list={['ix', 'sxproof', `w-${width}`]} data-steps={JSON.stringify(steps)}>
+<figure class:list={['ix', 'sxproof', `w-${width}`]} data-steps={JSON.stringify(steps)} data-solid={solid ? '1' : ''}>
   <div class="ix-head">
     <span class="kicker"><span class="int-n">Interactive</span> · {title}</span>
     <div class="ix-row"><button class="ix-btn back">Back</button><button class="ix-btn go next">Next step</button><span class="cnt"></span></div>
   </div>
-  <svg viewBox="0 0 760 340" role="img" aria-label="The bill along the line from an imagined stop to a cheaper push, under its string">
+  <div class="ix-scroll"><svg viewBox="0 0 760 340" role="img" aria-label="The bill along the line from an imagined stop to a cheaper push, under its string">
     <line x1="60" x2="720" y1="300" y2="300" class="axl" />
     <text x="390" y="328" class="ax" text-anchor="middle">along the straight line from the stop →</text>
     <path class="curve" />
@@ -20,16 +20,18 @@ const { steps, title = 'suppose a search stopped', cheapLabel = 'a cheaper push'
     <circle class="stop" r="10" /><circle class="cheap" r="10" /><circle class="first" r="7" />
     <g class="strike"><line class="x1" /><line class="x2" /></g>
     <text class="tl stopl" text-anchor="middle">the stop</text><text class="tl cheapl" text-anchor="middle">{cheapLabel}</text>
-  </svg>
+  </svg></div>
   <div class="ix-verdict"></div>
 </figure>
 <script>
-  import { cost } from '../lib/sx';
+  import { cost, cost3, RIGHT, FLOOR } from '../lib/sx';
   document.querySelectorAll<HTMLElement>('figure.sxproof').forEach((fig) => {
     const STEPS: string[] = JSON.parse(fig.dataset.steps!), q = <T extends Element>(s: string) => fig.querySelector<T>(s)!;
     // one line in the disc, from a push up and toward the ship (a start of the films) down to the disc's best push
-    const A = [0.375, 0.649519], B = [0.302477, 0.234675];
-    const f = (u: number) => cost([A[0] + u * (B[0] - A[0]), A[1] + u * (B[1] - A[1])]);
+    // piece 5: the loosened bill (fuel on the throttle) along a line inside the solid, from a start (arrow = throttle) down to the best choice
+    const solid = !!fig.dataset.solid;
+    const A = [0.375, 0.649519], B = solid ? RIGHT : [0.302477, 0.234675], gA = 0.75, gB = FLOOR;
+    const f = (u: number) => { const T = [A[0] + u * (B[0] - A[0]), A[1] + u * (B[1] - A[1])]; return solid ? cost3(T, gA + u * (gB - gA)) : cost(T); };
     const X = (u: number) => 90 + 600 * u, lo = f(1), hi = f(0), Y = (v: number) => 270 - ((v - lo) / (hi - lo)) * 200;
     const set = (el: Element, a: Record<string, number | string>) => Object.entries(a).forEach(([k, v]) => el.setAttribute(k, String(v)));
     let d = ''; for (let i = 0; i <= 120; i++) { const s = i / 120; d += `${i ? 'L' : 'M'} ${X(s).toFixed(1)} ${Y(f(s)).toFixed(1)} `; }
@@ -37,7 +39,7 @@ const { steps, title = 'suppose a search stopped', cheapLabel = 'a cheaper push'
     set(q('.stop'), { cx: X(0), cy: Y(f(0)) }); set(q('.cheap'), { cx: X(1), cy: Y(f(1)) });
     const u1 = 0.09; set(q('.first'), { cx: X(u1), cy: Y(f(u1)) }); set(q('.step'), { x1: X(0), y1: Y(f(0)), x2: X(u1), y2: Y(f(u1)) });
     set(q('.x1'), { x1: X(0) - 14, y1: Y(f(0)) - 14, x2: X(0) + 14, y2: Y(f(0)) + 14 }); set(q('.x2'), { x1: X(0) - 14, y1: Y(f(0)) + 14, x2: X(0) + 14, y2: Y(f(0)) - 14 });
-    set(q('.stopl'), { x: X(0), y: Y(f(0)) - 20 }); set(q('.cheapl'), { x: X(1), y: Y(f(1)) - 20 });
+    set(q('.stopl'), { x: X(0), y: Y(f(0)) - 20 }); set(q('.cheapl'), { x: X(1) - 10, y: Y(f(1)) + 36 });
     let n = 0;
     const show = () => {
       const last = STEPS.length - 1, vis = (s: string, on: boolean) => { q<SVGElement>(s).style.opacity = on ? '1' : '0'; };

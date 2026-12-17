@@ -20,10 +20,10 @@ const P = plane(300, 400);
     </div>
   </div>
   <div class="cols">
-    <svg viewBox="80 20 520 460" role="img" aria-label="The low slice seen from above: arrows no longer than the 45 % throttle, and the target push beyond its edge">
-      <line x1="80" x2="600" y1={P.C} y2={P.C} class="axl" /><line y1="20" y2="480" x1={P.C} x2={P.C} class="axl" />
+    <svg viewBox="80 20 520 500" role="img" aria-label="The low slice seen from above: arrows no longer than the 45 % throttle, and the target push beyond its edge">
+      <line x1="80" x2="600" y1={P.C} y2={P.C} class="axl" /><line y1="20" y2="500" x1={P.C} x2={P.C} class="axl" />
       <circle cx={P.C} cy={P.C} r={FLOOR * P.R} class="slice" />
-      <text x={P.C - FLOOR * P.R * 0.72} y={P.C - FLOOR * P.R * 0.72 - 8} class="ax" text-anchor="end">the low slice: throttle 45 %</text>
+      <text x={P.C} y={P.C + FLOOR * P.R + 30} class="ax" text-anchor="middle">the low slice: throttle 45 %</text>
       <path class="star" d={star(P.x(WANT[0]), P.y(WANT[1]))} /><text class="sl56" x={P.x(WANT[0]) + 16} y={P.y(WANT[1]) - 12}>56 %</text>
       <path class="wstar" d={star(P.x(WEAK_WANT[0]), P.y(WEAK_WANT[1]), 11)} />
       <line class="missl" />
