@@ -32,7 +32,7 @@
       if (res.filter((v) => v !== undefined).length === 4) {
         const m = Math.min(...(res as number[])), j = res.indexOf(m);
         fig.querySelectorAll<HTMLElement>('.card')[j].classList.add('best');
-        verdict.className = 'ix-verdict yes'; verdict.innerHTML = `Every spot on our land is in at least one strip. So the smallest of the four is the best on all our land: <b>the west shore, ${Math.round(m)} miles a day</b>, guaranteed, because we searched every strip.`;
+        verdict.className = 'ix-verdict yes'; verdict.innerHTML = `Every spot on our land is in at least one strip. The smallest of the four is the best on all our land: <b>the west shore, ${Math.round(m)} miles a day</b>, guaranteed, because we searched every strip.`;
       } else { verdict.className = 'ix-verdict'; verdict.textContent = 'On each strip the bill is still a bowl, and the strip passes the road test. So a search on each strip can be trusted.'; }
     };
     fig.querySelectorAll<HTMLButtonElement>('.sp').forEach((b) => b.addEventListener('click', () => { if (res[Number(b.dataset.i)] === undefined) show(Number(b.dataset.i)); else rects.forEach((r, k) => r.setAttribute('fill-opacity', k === Number(b.dataset.i) ? '.22' : '.06')); }));
