@@ -33,14 +33,15 @@
     };
     const paint = () => {
       L.under.replaceChildren();
+      L.under.setAttribute('opacity', '.55');
       if (!shade.checked) return;
       let lo = Infinity, hi = -Infinity; const v: number[][] = [];
       for (let i = 0; i < 60; i++) { v.push([]); for (let j = 0; j < 30; j++) { const t = plain([-10 + i * 2 + 1, j * 2 + 1]); v[i].push(t); lo = Math.min(lo, t); hi = Math.max(hi, t); } }
       for (let i = 0; i < 60; i++) for (let j = 0; j < 30; j++) {
         const k = Math.pow((v[i][j] - lo) / (hi - lo), 0.6);
-        L.under.appendChild(svgEl('rect', { x: mx(-10 + i * 2), y: my(j * 2 + 2), width: 11.6, height: 11.6, 'shape-rendering': 'crispEdges', fill: `rgb(${Math.round(30 + 200 * k)},${Math.round(60 + 175 * k)},${Math.round(110 + 120 * k)})`, opacity: .55 }));
+        L.under.appendChild(svgEl('rect', { x: mx(-10 + i * 2), y: my(j * 2 + 2), width: 11.2, height: 11.2, 'shape-rendering': 'crispEdges', fill: `rgb(${Math.round(30 + 200 * k)},${Math.round(60 + 175 * k)},${Math.round(110 + 120 * k)})`, }));
       }
-      L.under.appendChild(pinEl(BEST, 'm-pin gold', 'darkest spot', 5, 14));
+      L.over.appendChild(pinEl(BEST, 'm-pin gold', 'darkest spot', 26, 10));
     };
     const run = (p: P) => {
       clearInterval(timer); start = p; L = baseMap(svg); paint();

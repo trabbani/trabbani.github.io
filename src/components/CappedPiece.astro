@@ -7,7 +7,7 @@ const x = (d: number) => L + (d / 80) * (R - L), y = (v: number) => B - (v / 50)
 <figure class="ix capped1 w-wide">
   <div class="ix-head"><span class="kicker"><span class="int-n">Interactive</span> · one capped piece, one string</span></div>
   <div class="ix-scroll">
-    <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="One town's capped piece seen from the side, and a string from the town to a spot eighty miles away">
+    <svg class="fit" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="One town's capped piece seen from the side, and a string from the town to a spot eighty miles away">
       {[0, 10, 20, 30, 40, 50].map((v) => <g><line x1={L} x2={R} y1={y(v)} y2={y(v)} stroke="var(--line)" /><text x={L - 8} y={y(v) + 4} text-anchor="end" class="num">{v}</text></g>)}
       <line x1={L} x2={R} y1={B} y2={B} stroke="var(--ink)" />
       {[0, 20, 40, 60, 80].map((d) => <text x={x(d)} y={B + 20} text-anchor="middle" class="num">{d}</text>)}
@@ -35,9 +35,10 @@ const x = (d: number) => L + (d / 80) * (R - L), y = (v: number) => B - (v / 50)
       q('.sd').setAttribute('cx', String(x(d))); q('.sd').setAttribute('cy', String(y(sv)));
       q('.gd').setAttribute('cx', String(x(d))); q('.gd').setAttribute('cy', String(y(gv))); q('.gd').setAttribute('class', bad ? 'gd bad' : 'gd');
       q('.gap').setAttribute('d', bad ? `M ${x(d)} ${y(sv)} L ${x(d)} ${y(gv)}` : '');
-      const sl = q('.sl'), gl = q('.gl'); sl.setAttribute('x', String(x(d) + 22)); sl.setAttribute('y', String(y(sv) + 18)); sl.textContent = `string ${sv % 1 ? sv.toFixed(1) : sv}`;
-      gl.setAttribute('x', String(x(d))); gl.setAttribute('y', String(y(gv) - 12)); gl.textContent = `piece ${gv}`;
-      q('.out').innerHTML = `${d} miles from the town (${Math.round((d / 80) * 100)}% of the way): the string is at <b>${sv % 1 ? sv.toFixed(1) : sv}</b>, the piece at <b>${gv}</b>. ${bad ? '<span class="up">The flat top rises above the string.</span>' : 'At or under the string.'}`;
+      const sl = q('.sl'), gl = q('.gl'), right = d > 60, ax = String(x(d) + (right ? -12 : 12)), an = right ? 'end' : 'start';
+      sl.setAttribute('x', ax); sl.setAttribute('y', String(y(sv) + 20)); sl.setAttribute('text-anchor', an); sl.textContent = `string ${sv % 1 ? sv.toFixed(1) : sv}`;
+      gl.setAttribute('x', ax); gl.setAttribute('y', String(y(gv) - 10)); gl.setAttribute('text-anchor', an); gl.textContent = `piece ${gv}`;
+      q('.out').innerHTML = `${d} miles from the town (${Math.round((d / 80) * 100)}% of the way): the string is at <b>${sv % 1 ? sv.toFixed(1) : sv}</b>, the piece at <b>${gv}</b>. ${!bad ? 'At or under the string.' : d >= 40 ? '<span class="up">The flat top rises above the string.</span>' : '<span class="up">Above the string.</span>'}`;
     };
     s.addEventListener('input', draw); draw();
   });

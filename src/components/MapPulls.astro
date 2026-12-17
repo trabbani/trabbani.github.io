@@ -28,8 +28,8 @@
     const words = (v: P) => {
       const [ex, ny] = v, ax = Math.abs(ex), ay = Math.abs(ny);
       const ew = ex < 0 ? 'west' : 'east', ns = ny < 0 ? 'south' : 'north';
-      if (ax >= ay) return ay < 0.12 * ax ? ew : `${ew}, ${ay < 0.5 * ax ? 'and a little ' : 'and '}${ns}`;
-      return ax < 0.12 * ay ? ns : `${ns}, ${ax < 0.5 * ay ? 'and a little ' : 'and '}${ew}`;
+      if (ax >= ay) return ay < 0.12 * ax ? ew : `${ew}, ${ay < 0.6 * ax ? 'and a little ' : 'and '}${ns}`;
+      return ax < 0.12 * ay ? ns : `${ns}, ${ax < 0.6 * ay ? 'and a little ' : 'and '}${ew}`;
     };
     const arrow = (g: Element, x1: number, y1: number, x2: number, y2: number, col: string, w = 2.6) => {
       g.appendChild(svgEl('line', { x1, y1, x2, y2, stroke: col, 'stroke-width': w, 'stroke-linecap': 'round' }));

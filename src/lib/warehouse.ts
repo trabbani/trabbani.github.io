@@ -152,7 +152,7 @@ export function baseMap(svg: SVGSVGElement, opts: { lake?: boolean; county?: boo
   if (opts.county) ground.appendChild(svgEl('rect', { x: mx(-10), y: my(60), width: mx(110) - mx(-10), height: my(0) - my(60), class: 'm-county' }));
   if (opts.lake) {
     ground.appendChild(svgEl('rect', { x: mx(LAKE.x0), y: my(LAKE.y1), width: mx(LAKE.x1) - mx(LAKE.x0), height: my(LAKE.y0) - my(LAKE.y1), class: 'm-lake' }));
-    ground.appendChild(svgEl('text', { x: (mx(LAKE.x0) + mx(LAKE.x1)) / 2, y: (my(LAKE.y0) + my(LAKE.y1)) / 2 + 5, 'text-anchor': 'middle', class: 'm-lake-t' }, 'lake'));
+    ground.appendChild(svgEl('text', { x: (mx(LAKE.x0) + mx(LAKE.x1)) / 2 + 20, y: my(LAKE.y0) - 10, 'text-anchor': 'middle', class: 'm-lake-t' }, 'lake'));
   }
   const under = g('m-under'), legs = g('m-legs'), towns = g('m-towns'), over = g('m-over');
   MAP.forEach((t) => towns.appendChild(svgEl('circle', { cx: mx(t[0]), cy: my(t[1]), r: 7, class: 'm-town' })));

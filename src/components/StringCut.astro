@@ -41,7 +41,7 @@ const W = 680, H = 300;
       side.replaceChildren();
       const step = (c.hi - c.lo) > 60 ? 20 : 10;
       for (let v = Math.ceil(c.lo / step) * step; v <= c.hi; v += step) { side.appendChild(svgEl('line', { x1: L, x2: R, y1: y(v), y2: y(v), stroke: 'var(--line)' })); side.appendChild(svgEl('text', { x: L - 8, y: y(v) + 4, 'text-anchor': 'end', class: 'num' }, String(v))); }
-      side.appendChild(svgEl('text', { x: L, y: T - 12, class: 'axis' }, 'miles a day, along the line from A to B'));
+      side.appendChild(svgEl('text', { x: L, y: T - 12, class: 'axis' }, 'miles a day, from A to B'));
       const pts = Array.from({ length: 201 }, (_, i) => i / 200);
       let poke = false;
       pts.forEach((s) => { if (c.f(at(s)) > (1 - s) * fa + s * fb + 1e-9) poke = true; });
@@ -54,7 +54,7 @@ const W = 680, H = 300;
       side.appendChild(svgEl('circle', { cx: x(t), cy: y(gv), r: 5, class: gv > sv + 1e-9 ? 'gdot bad' : 'gdot' }));
       side.appendChild(svgEl('text', { x: L, y: H - 18, class: 'axis' }, 'A'));
       side.appendChild(svgEl('text', { x: R, y: H - 18, 'text-anchor': 'end', class: 'axis' }, 'B'));
-      out.innerHTML = `${Math.round(t * 100)}% of the way from ${c.an} to ${c.bn}: the string is at <b>${Math.round(sv)}</b>, the bill at <b>${Math.round(gv)}</b>${gv > sv + 1e-9 ? ', <span class="up">above the string</span>' : ', at or under the string'}.`;
+      out.innerHTML = `${Math.round(t * 100)}% of the way from ${c.an} to ${c.bn}: ${k === 'plain' ? `the string is at <b>${Math.round(sv)}</b>, ` : ''}the bill at <b>${Math.round(gv)}</b>${gv > sv + 1e-9 ? ', <span class="up">above the string</span>' : ', at or under the string'}.`;
       verdict.className = poke ? 'ix-verdict no' : 'ix-verdict yes';
       verdict.innerHTML = k === 'plain'
         ? '<b>Passes.</b> Halfway, the string is at the average of the two heights, 226; the bill there is 216, under the string. And the surface stays at or under the string the whole way across.'
@@ -78,5 +78,6 @@ const W = 680, H = 300;
   .side :global(.sdot) { fill: #d49b12; stroke: #fff; stroke-width: 2; }
   .side :global(.gdot) { fill: #2a7aa8; stroke: #fff; stroke-width: 2; }
   .side :global(.gdot.bad) { fill: var(--warm); }
+  @media (max-width: 600px) { .side :global(text) { font-size: 28px; } }
   .out :global(.up) { color: var(--warm); font-weight: 600; }
 </style>

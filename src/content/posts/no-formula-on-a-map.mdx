@@ -18,7 +18,7 @@ import Laptop from '../../components/Laptop.astro';
 import MapPulls from '../../components/MapPulls.astro';
 import MapSearch from '../../components/MapSearch.astro';
 
-<Takeaway label="The claim">On a map, every town pulls the warehouse toward itself with the same strength, each in its own direction. The best spot is where the five pulls cancel. No formula gives it, so a search follows the pulls: 207 miles a day, against 222 for the average of the towns and 230 for the crossing of the middles.</Takeaway>
+<Takeaway label="The claim">On a map, every town pulls the warehouse toward itself with the same strength, each in its own direction. The best spot is where the five pulls cancel. No formula built from arithmetic and square roots gives it, so a search follows the pulls: 207 miles a day, against 222 for the average of the towns and 230 for the crossing of the middles.</Takeaway>
 
 This post follows the film above, part 2 of the warehouse problem. Every number here is one the film says, and every figure is drawn from the film's towns.
 
@@ -64,7 +64,7 @@ At the best spot, the five pulls cancel. This spot isn't at a town, so every tow
 
 <MapPulls />
 
-Try the three buttons, then drag the warehouse anywhere. Step along the sum from any spot, and the total drops each time, until the loop closes at the agent's spot.
+Try the three buttons, then drag the warehouse anywhere. Step along the sum from any spot: each step the widget takes lowers the total (a step that would go too far is shortened first), until the loop closes at the agent's spot.
 
 ### The pulls, written out
 

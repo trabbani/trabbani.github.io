@@ -9,7 +9,7 @@ const pts = [m0, ...ROAD, m1];
 const line = pts.map((m, i) => `${i ? 'L' : 'M'} ${x(m).toFixed(1)} ${y(roadBill(m)).toFixed(1)}`).join(' ');
 const dots = [0, 10, 20, 30, 50, 100];
 const pieces = pts.slice(1).map((b, i) => ({ a: pts[i], b, k: Math.abs(roadBill(b) - roadBill(pts[i])) / (b - pts[i]) }));
-const labels = pieces.map((p) => { const mm = (p.a + p.b) / 2, side = mm < 20 ? -1 : 1; const out = p.a < 0 || p.b > 100; return { x: x(mm) + side * (out ? 2 : 10), y: y(roadBill(mm)) + (out ? 22 : 18), anchor: side < 0 ? 'end' : 'start', k: p.k }; });
+const labels = pieces.map((p) => { const mm = (p.a + p.b) / 2, side = mm < 20 ? -1 : 1; const out = p.a < 0 || p.b > 100; return { x: p.b > 100 ? x(m1) - 2 : x(mm) + side * (out ? 2 : 10), y: y(roadBill(mm)) + (p.b > 100 ? 62 : out ? 22 : 18), anchor: side < 0 || p.b > 100 ? 'end' : 'start', k: p.k }; });
 const col: Record<number, string> = { 1: '#2f8a4f', 3: '#d49b12', 5: '#c2410c' };
 ---
 <figure class="ix roadv w-wide">

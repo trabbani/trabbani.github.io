@@ -123,3 +123,12 @@ a:hover { color: var(--ink); }
 .ix svg .m-trail.red { stroke: var(--warm); }
 .ix svg .m-road-ok { stroke: #2f8a4f; stroke-width: 3; }
 .ix svg .m-road-bad { stroke: var(--warm); stroke-width: 3; }
+
+@media (max-width: 600px) {
+  .ix-scroll svg.map, .ix-scroll svg.fit { min-width: 0; }
+  .ix svg.map .m-town, .ix svg.map .m-pin circle { r: 11; }
+  .ix svg.map .m-pin text, .ix svg.map .m-lbl { font-size: 24px; stroke-width: 6px; }
+  .ix svg.map .m-lake-t { font-size: 24px; }
+  .ix svg.side text, .ix svg.chart text { font-size: 30px; }
+  .ix svg.fit text { font-size: 24px; }
+}
